@@ -17,17 +17,17 @@ export function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/50" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-midnight-navy/50" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-slate-200 bg-white p-6 shadow-lg focus:outline-none",
+          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border border-outline bg-surface p-6 shadow-elevated focus:outline-none",
           className,
         )}
         {...props}
       >
         {children}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-md p-1 text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600"
+          className="absolute right-4 top-4 rounded-sm p-1 text-secondary-text hover:bg-surface-container focus:outline-none focus:ring-2 focus:ring-ring"
           aria-label="Close dialog"
         >
           <X className="h-4 w-4" />
@@ -47,7 +47,7 @@ export function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-lg font-semibold text-slate-900", className)}
+      className={cn("font-display text-title-lg text-foreground", className)}
       {...props}
     />
   );
@@ -59,7 +59,7 @@ export function DialogDescription({
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-sm text-slate-600", className)}
+      className={cn("text-body-sm text-secondary-text", className)}
       {...props}
     />
   );

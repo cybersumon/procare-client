@@ -11,7 +11,7 @@ export function Label({
 }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
-      className={cn("text-sm font-medium text-slate-800", className)}
+      className={cn("text-body-sm font-medium text-foreground", className)}
       {...props}
     />
   );

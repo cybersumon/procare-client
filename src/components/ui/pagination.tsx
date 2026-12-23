@@ -20,7 +20,7 @@ export function Pagination({
 
   return (
     <nav className="flex items-center justify-between gap-2 pt-4" aria-label="Pagination">
-      <p className="text-sm text-slate-600">
+      <p className="text-body-sm text-secondary-text">
         Page {page} of {totalPages} · {total} results
       </p>
       <div className="flex items-center gap-2">
