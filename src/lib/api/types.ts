@@ -1,0 +1,151 @@
+/** Backend response envelope — procare-server সব route এই shape ব্যবহার করে। */
+export interface ApiSuccess<T> {
+  success: true;
+  data: T;
+}
+
+export interface ApiPaginated<T> {
+  success: true;
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface ApiErrorBody {
+  success: false;
+  message: string;
+}
+
+export type UserRole = "user" | "doctor" | "operator" | "admin";
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  accountStatus?: string;
+  emailVerified?: boolean;
+  image?: string | null;
+}
+
+export interface Facility {
+  id: string;
+  name: string;
+  slug: string;
+  type: "clinic" | "diagnostic_center";
+  description: string | null;
+  address: string;
+  city: string;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  logoUrl: string | null;
+  departmentIds: string[];
+  status: "active" | "suspended";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicDoctor {
+  id: string;
+  userId: string;
+  name: string;
+  specialty: string;
+  clinic: string;
+  city: string;
+  qualifications: string;
+  consultationFee: number;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  experienceYears?: number;
+  languages?: string[];
+  conditionsTreated?: string[];
+  averageRating: number | null;
+  reviewCount: number;
+  verifiedBadge: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicSlot {
+  slotId: string;
+  localDate: string;
+  start: string;
+  end: string;
+  startAt: string;
+  endAt: string;
+  fee: number;
+  mode: "online" | "in_person";
+  state: "available";
+  facilityId: string | null;
+}
+
+export interface Appointment {
+  id: string;
+  bookingReference: string;
+  patientId: string;
+  doctorId: string;
+  doctorUserId: string;
+  slotId: string;
+  facilityId?: string | null;
+  localDate: string;
+  start: string;
+  end: string;
+  startAt: string;
+  endAt: string;
+  doctorName: string;
+  clinic: string;
+  fee: number;
+  mode: "online" | "in_person";
+  status: "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
+  attendance?: string;
+  holdExpiresAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FacilityMembership {
+  id: string;
+  facilityId: string;
+  userId: string;
+  membershipType: "operator" | "doctor";
+  status: "pending" | "active" | "rejected" | "revoked";
+  approvedAt: string | null;
+  approvedBy: string | null;
+  revokedAt: string | null;
+  revokedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FacilityChangeRequest {
+  id: string;
+  facilityId: string;
+  membershipId: string;
+  requestedBy: string;
+  status: "pending" | "approved" | "rejected";
+  proposedChanges: Record<string, string | undefined>;
+  originalValues: Record<string, string | null | undefined>;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FacilityAnalytics {
+  totalAppointments: number;
+  revenue: number;
+  currency: string;
+  paidAppointmentCount: number;
+  monthly: Array<{
+    month: string;
+    total: number;
+    pending: number;
+    confirmed: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+  }>;
+}
