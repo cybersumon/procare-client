@@ -22,7 +22,7 @@ export function Section({
   ...props
 }: React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cn("py-14 md:py-22", className)} {...props}>
+    <section className={cn("py-14 md:py-section-lg", className)} {...props}>
       {children}
     </section>
   );

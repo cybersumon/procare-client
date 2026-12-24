@@ -9,6 +9,7 @@
   /* Brand palette */
   --color-primary: #0f766e;
   --color-primary-foreground: #ffffff;
+  --color-on-primary: #ffffff;
   --color-deep-teal: #064e4a;
   --color-midnight-navy: #0b1324;
   --color-navy-elevated: #131e36;
@@ -18,7 +19,9 @@
   --color-soft-mint: #f0fdfa;
   --color-background: #f4f8f7;
   --color-foreground: #0b1324;
+  --color-on-background: #0b1324;
   --color-surface: #ffffff;
+  --color-on-surface: #0b1324;
   --color-surface-container: #ebf2f0;
   --color-on-surface-variant: #475569;
   --color-secondary-text: #64748b;
@@ -60,10 +63,20 @@
   --text-display-xl--letter-spacing: -1.8px;
   --text-display-xl--font-weight: 700;
 
+  --text-display-xl-mobile: 32px;
+  --text-display-xl-mobile--line-height: 38px;
+  --text-display-xl-mobile--letter-spacing: -0.75px;
+  --text-display-xl-mobile--font-weight: 700;
+
   --text-headline-lg: 40px;
   --text-headline-lg--line-height: 48px;
   --text-headline-lg--letter-spacing: -0.8px;
   --text-headline-lg--font-weight: 700;
+
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.4px;
+  --text-headline-lg-mobile--font-weight: 700;
 
   --text-headline-md: 26px;
   --text-headline-md--line-height: 34px;
@@ -91,10 +104,50 @@
   --text-body-sm--line-height: 20px;
   --text-body-sm--font-weight: 400;
 
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.25px;
+  --text-label-md--font-weight: 600;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.35px;
+  --text-label-sm--font-weight: 600;
+
   /* Shadows */
   --shadow-soft: 0 1px 2px rgb(11 19 36 / 0.04), 0 4px 12px rgb(11 19 36 / 0.05);
   --shadow-card: 0 2px 4px rgb(11 19 36 / 0.04), 0 12px 28px rgb(11 19 36 / 0.07);
   --shadow-elevated: 0 8px 24px rgb(11 19 36 / 0.10), 0 24px 48px rgb(11 19 36 / 0.08);
+
+  /*
+   * Stitch-compatible scoped tokens — বিদ্যমান radius/shadow/typography utilities
+   * পরিবর্তন না করে শুধু homepage-এ reference-এর exact মান ব্যবহারের জন্য।
+   * Stitch config: sm 8, DEFAULT 12, md 16, lg 20, xl 24।
+   */
+  --radius-stitch-sm: 8px;
+  --radius-stitch: 12px;
+  --radius-stitch-md: 16px;
+  --radius-stitch-lg: 20px;
+  --radius-stitch-xl: 24px;
+
+  --shadow-stitch-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-stitch-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-stitch-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-stitch-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  --text-stitch-display-xl: 68px;
+  --text-stitch-display-xl--line-height: 74px;
+  --text-stitch-display-xl--letter-spacing: -1.8px;
+  --text-stitch-display-xl--font-weight: 700;
+
+  --text-stitch-display-xl-mobile: 32px;
+  --text-stitch-display-xl-mobile--line-height: 38px;
+  --text-stitch-display-xl-mobile--letter-spacing: -0.75px;
+  --text-stitch-display-xl-mobile--font-weight: 700;
 }
 
 :root {
@@ -122,10 +175,93 @@ body {
   font-weight: 700;
 }
 
+/* Carousel progress bar — 7s autoplay duration; paused state inline animationPlayState দিয়ে নিয়ন্ত্রিত। */
+@keyframes homepage-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.homepage-progress {
+  transform-origin: left center;
+  animation: homepage-progress 7s linear forwards;
+}
+
+/* Fee pill-এর সূক্ষ্ম ভাসমান motion — reference-এর v21-float অনুরূপ। */
+@keyframes homepage-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.homepage-float {
+  animation: homepage-float 6s ease-in-out infinite;
+}
+
+/*
+ * Hero doctor nameplate — highly transparent glassmorphism, 1.5px white→mint→teal
+ * gradient border on all four sides, inner highlight ও soft mint outer glow।
+ * Hover-এ শুধু glow intensify হয়; কোনো continuous animation নেই।
+ */
+.hero-nameplate {
+  /* Main portrait container-এর bottom-left-এ anchor; top/inset-y/translate conflicting নয়। */
+  position: absolute;
+  top: auto;
+  bottom: 12px;
+  left: 12px;
+  right: auto;
+  max-width: calc(100% - 24px);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.3);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    inset 0 -1px 0 rgb(255 255 255 / 0.2),
+    0 0 24px rgb(153 246 228 / 0.35);
+  transition: box-shadow 220ms ease;
+}
+
+.hero-nameplate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, #ffffff 0%, #99f6e4 50%, #0f766e 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.hero-nameplate:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.75),
+    inset 0 -1px 0 rgb(255 255 255 / 0.25),
+    0 0 32px rgb(153 246 228 / 0.55),
+    0 0 0 1px rgb(153 246 228 / 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .homepage-progress {
+    animation: none !important;
+    transform: scaleX(1);
+  }
+  .homepage-float {
+    animation: none !important;
   }
 }

@@ -14,7 +14,7 @@ export interface PublicFacilityQuery {
   page?: number;
   limit?: number;
   search?: string;
-  type?: "clinic" | "diagnostic_center";
+  type?: "hospital" | "clinic" | "diagnostic_center";
   city?: string;
   department?: string;
   sort?: "name_asc" | "newest";

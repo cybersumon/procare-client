@@ -126,6 +126,38 @@ export function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Pr
   return executeRequest<T>(path, options, true);
 }
 
+/**
+ * Raw image upload — backend image routes (avatar/doctor photo) raw binary body গ্রহণ করে।
+ * Content-Type ফাইলের MIME type-ই থাকে; JSON header সেট করা হয় না।
+ */
+export async function apiUploadImage<T>(path: string, file: File): Promise<T> {
+  const send = async (retryOn401: boolean): Promise<T> => {
+    const headers = new Headers({ "Content-Type": file.type });
+    const token = await getAccessToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: file,
+    });
+
+    if (response.status === 401 && retryOn401) {
+      clearAccessToken();
+      return send(false);
+    }
+
+    const parsed = await parseBody(response);
+    if (!response.ok) {
+      throw new ApiError(response.status, extractMessage(parsed), parsed);
+    }
+    return parsed as T;
+  };
+
+  return send(true);
+}
+
 export const api = {
   get: <T>(path: string, options?: ApiRequestOptions) =>
     apiRequest<T>(path, { ...options, method: "GET" }),

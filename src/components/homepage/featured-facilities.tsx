@@ -2,19 +2,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Building2, MapPin } from "lucide-react";
 
+import { isPreviewRecord } from "@/components/homepage/homepage-preview";
 import type { Facility } from "@/lib/api/types";
+import { getFacilityTypeLabel, isOptimizableImage } from "@/lib/media";
 
 const MAX_FEATURED = 6;
 
-function isOptimizableImage(url: string | null | undefined): url is string {
-  return typeof url === "string" && url.startsWith("https://i.ibb.co/");
-}
-
 function FacilityImage({ facility }: { facility: Facility }) {
-  if (isOptimizableImage(facility.logoUrl)) {
+  // Exterior imageUrl অগ্রাধিকার পায়; না থাকলে logoUrl; দুটোই না থাকলে icon fallback।
+  const src = isOptimizableImage(facility.imageUrl)
+    ? facility.imageUrl
+    : isOptimizableImage(facility.logoUrl)
+      ? facility.logoUrl
+      : null;
+  if (src) {
     return (
       <Image
-        src={facility.logoUrl}
+        src={src}
         alt={facility.name}
         fill
         sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
@@ -69,34 +73,46 @@ export function FeaturedFacilities({ facilities }: { facilities: Facility[] }) {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {visible.map((facility) => (
-              <Link
-                key={facility.id}
-                href={`/facilities/${facility.id}`}
-                className="group relative flex min-h-72 flex-col justify-end overflow-hidden rounded-xl border border-outline bg-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <div className="absolute inset-0">
-                  <FacilityImage facility={facility} />
-                  <div className="absolute inset-0 bg-linear-to-t from-midnight-navy via-midnight-navy/70 to-transparent" />
-                </div>
-
-                <div className="relative z-10 flex items-end justify-between gap-4 p-6">
-                  <div className="flex flex-col gap-1">
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-mint-accent px-3 py-1 font-sans text-label-sm text-midnight-navy">
-                      {facility.type === "clinic" ? "Clinic" : "Diagnostic Center"}
-                    </span>
-                    <h3 className="font-display text-title-lg text-on-navy">{facility.name}</h3>
-                    <p className="flex items-center gap-1.5 text-body-sm text-navy-muted">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                      {facility.city}
-                    </p>
+            {visible.map((facility) => {
+              const preview = isPreviewRecord(facility.id);
+              const cardClass =
+                "group relative flex min-h-72 flex-col justify-end overflow-hidden rounded-xl border border-outline bg-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+              const content = (
+                <>
+                  <div className="absolute inset-0">
+                    <FacilityImage facility={facility} />
+                    <div className="absolute inset-0 bg-linear-to-t from-midnight-navy via-midnight-navy/70 to-transparent" />
                   </div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mint-accent text-midnight-navy transition-colors group-hover:bg-surface">
-                    <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-                  </span>
+
+                  <div className="relative z-10 flex items-end justify-between gap-4 p-6">
+                    <div className="flex flex-col gap-1">
+                      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-mint-accent px-3 py-1 font-sans text-label-sm text-midnight-navy">
+                        {getFacilityTypeLabel(facility.type)}
+                      </span>
+                      <h3 className="font-display text-title-lg text-on-navy">{facility.name}</h3>
+                      <p className="flex items-center gap-1.5 text-body-sm text-navy-muted">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        {facility.city}
+                      </p>
+                    </div>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mint-accent text-midnight-navy transition-colors group-hover:bg-surface">
+                      <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </div>
+                </>
+              );
+
+              // Preview fixture record — real facility route-এ নেভিগেশন নিষ্ক্রিয়।
+              return preview ? (
+                <div key={facility.id} className={cardClass} aria-disabled="true">
+                  {content}
                 </div>
-              </Link>
-            ))}
+              ) : (
+                <Link key={facility.id} href={`/facilities/${facility.id}`} className={cardClass}>
+                  {content}
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

@@ -13,7 +13,7 @@ const STAT_ITEMS: Array<{
 /** Actual API statistics — zero values সঠিকভাবে দেখায়; কোনো fabricated metric নেই। */
 export function HomepageStatistics({ statistics }: { statistics: HomepageStatisticsData }) {
   return (
-    <dl className="grid w-full max-w-xl grid-cols-2 gap-4 border-t border-outline pt-4 sm:grid-cols-4">
+    <dl className="flex w-full max-w-lg flex-wrap gap-x-8 gap-y-4 border-t border-outline pt-4">
       {STAT_ITEMS.map((item) => {
         const raw = statistics[item.key];
         const value = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;

@@ -12,31 +12,33 @@ import {
   Play,
   Star,
   Stethoscope,
+  UserRound,
 } from "lucide-react";
 
+import { isPreviewRecord } from "@/components/homepage/homepage-preview";
 import type { PublicDoctor } from "@/lib/api/types";
+import { isOptimizableImage } from "@/lib/media";
 import { formatCurrency } from "@/lib/utils";
 
 const AUTOPLAY_MS = 7000;
 const MAX_HERO_DOCTORS = 5;
 const SWIPE_THRESHOLD = 40;
 
-/** ImgBB host only — next.config remotePatterns-এর সাথে মিলে। */
-function isOptimizableImage(url: string | null | undefined): url is string {
-  return typeof url === "string" && url.startsWith("https://i.ibb.co/");
-}
-
 function DoctorPortrait({ doctor, priority }: { doctor: PublicDoctor; priority: boolean }) {
   if (isOptimizableImage(doctor.avatarUrl)) {
     return (
-      <Image
-        src={doctor.avatarUrl}
-        alt={doctor.name}
-        fill
-        priority={priority}
-        sizes="(min-width: 1024px) 560px, 100vw"
-        className="object-cover object-top"
-      />
+      // Portrait পুরো frame জুড়ে থাকে (কোনো blank strip নয়); object-position ডান দিকে
+      // রাখি যাতে bottom-left nameplate মুখ ঢেকে না দেয়।
+      <div className="relative h-full w-full">
+        <Image
+          src={doctor.avatarUrl}
+          alt={doctor.name}
+          fill
+          priority={priority}
+          sizes="(min-width: 1024px) 560px, 100vw"
+          className="object-cover object-[78%_top]"
+        />
+      </div>
     );
   }
   return (
@@ -76,22 +78,26 @@ export function HeroDoctorCarousel({ doctors }: { doctors: PublicDoctor[] }) {
   }, [count, paused, reduceMotion]);
 
   if (count === 0) {
+    // Empty state-এও reference carousel frame-এর উচ্চতা ও গঠন বজায় রাখি, যাতে layout shift না হয়।
     return (
-      <div className="relative rounded-xl border border-outline bg-surface p-6 shadow-card">
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-soft-mint px-6 py-14 text-center">
-          <Stethoscope className="h-10 w-10 text-primary" aria-hidden="true" />
-          <h2 className="font-display text-title-lg text-on-surface">
-            Verified specialists are being added
-          </h2>
-          <p className="max-w-sm text-body-sm text-on-surface-variant">
-            Browse the full directory to find approved, verified specialists and available slots.
-          </p>
-          <Link
-            href="/doctors"
-            className="mt-2 inline-flex items-center gap-2 rounded-full bg-deep-teal px-5 py-2.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            Browse all specialists
-          </Link>
+      <div className="relative">
+        <div className="pointer-events-none absolute -inset-4 rounded-2xl bg-mint-accent/35 blur-2xl" aria-hidden="true" />
+        <div className="relative rounded-stitch-xl border border-outline bg-surface p-3 shadow-stitch-xl">
+          <div className="relative flex h-64 flex-col items-center justify-center gap-3 overflow-hidden rounded-stitch-lg bg-surface-container px-6 text-center md:h-105">
+            <Stethoscope className="h-10 w-10 text-primary" aria-hidden="true" />
+            <h2 className="font-display text-title-lg text-on-surface">
+              Verified specialists are being added
+            </h2>
+            <p className="max-w-sm text-body-sm text-on-surface-variant">
+              Browse the full directory to find approved, verified specialists and available slots.
+            </p>
+            <Link
+              href="/doctors"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-deep-teal px-5 py-2.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Browse all specialists
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -143,8 +149,8 @@ export function HeroDoctorCarousel({ doctors }: { doctors: PublicDoctor[] }) {
     >
       <div className="pointer-events-none absolute -inset-4 rounded-2xl bg-mint-accent/35 blur-2xl" aria-hidden="true" />
 
-      <div className="relative rounded-xl border border-outline bg-surface p-3 shadow-elevated">
-        <div className="relative h-80 overflow-hidden rounded-lg bg-surface-container sm:h-[420px]">
+      <div className="relative rounded-stitch-xl border border-outline bg-surface p-3 shadow-stitch-xl">
+        <div className="relative h-64 overflow-hidden rounded-stitch-lg bg-surface-container md:h-105">
           <AnimatePresence initial={false}>
             <motion.div
               key={active.id}
@@ -204,7 +210,7 @@ export function HeroDoctorCarousel({ doctors }: { doctors: PublicDoctor[] }) {
           </div>
 
           {typeof active.consultationFee === "number" ? (
-            <div className="absolute right-3 top-14 flex items-center gap-1.5 rounded-full bg-midnight-navy px-3.5 py-1.5 shadow-card">
+            <div className="homepage-float absolute right-3 top-14 flex items-center gap-1.5 rounded-full bg-midnight-navy px-3.5 py-1.5 shadow-card">
               <span className="font-sans text-label-sm text-navy-muted">Fee</span>
               <span className="font-display text-title-md tabular-nums text-mint-accent">
                 {formatCurrency(active.consultationFee)}
@@ -212,50 +218,90 @@ export function HeroDoctorCarousel({ doctors }: { doctors: PublicDoctor[] }) {
             </div>
           ) : null}
 
-          <div className="absolute inset-x-3 bottom-3 rounded-lg border border-outline bg-surface/95 p-4 shadow-card backdrop-blur">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-sans text-label-md text-primary">{specialtyLine}</span>
+          <div
+            className="hero-nameplate p-2.5 text-on-surface md:w-[37%]"
+            style={{ background: "rgb(255 255 255 / 0.25)" }}
+          >
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="font-sans text-label-sm text-deep-teal">{specialtyLine}</span>
               {active.averageRating !== null ? (
                 <>
-                  <span className="text-outline" aria-hidden="true">•</span>
-                  <span className="inline-flex items-center gap-1 font-sans text-label-md tabular-nums text-on-surface">
-                    <Star className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+                  <span className="text-on-surface-variant" aria-hidden="true">•</span>
+                  <span className="inline-flex items-center gap-0.5 font-sans text-label-sm tabular-nums text-on-surface">
+                    <Star className="h-3 w-3 text-warning" aria-hidden="true" />
                     {active.averageRating.toFixed(1)} ({active.reviewCount})
                   </span>
                 </>
               ) : null}
+              <span className="text-on-surface-variant" aria-hidden="true">•</span>
+              <span className="font-sans text-label-sm text-on-surface-variant">Fictional profile</span>
             </div>
-            <h2 className="mt-0.5 font-display text-title-lg text-on-surface">{active.name}</h2>
+            <h2 className="mt-0.5 font-display text-title-md text-on-surface">{active.name}</h2>
             {qualificationLine ? (
-              <p className="font-sans text-body-sm text-on-surface-variant">{qualificationLine}</p>
+              <p className="font-sans text-label-sm leading-snug text-on-surface-variant">
+                {qualificationLine}
+              </p>
             ) : null}
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-outline pt-2.5">
-              <div className="flex items-center gap-2 text-deep-teal">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
-                <span className="font-sans text-label-md">Available for booking</span>
+            <div className="mt-1.5 flex flex-col gap-1.5 border-t border-white/40 pt-1.5">
+              <div className="flex items-center gap-1.5 text-deep-teal">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+                <span className="font-sans text-label-sm">Available for booking</span>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Link
-                  href={`/doctors/${active.id}`}
-                  className="rounded-full border border-outline bg-surface px-3.5 py-2 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  View Profile
-                </Link>
-                <Link
-                  href={`/doctors/${active.id}`}
-                  className="rounded-full bg-deep-teal px-4 py-2 font-sans text-label-md text-on-primary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  Book Appointment
-                </Link>
+              <div className="flex w-full items-center gap-2">
+                {isPreviewRecord(active.id) ? (
+                  // Preview fixture record — real booking/payment action নিষ্ক্রিয়।
+                  <>
+                    <span
+                      role="img"
+                      aria-label={`View ${active.name} profile`}
+                      title="View Profile"
+                      className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/60 bg-white/30 text-deep-teal opacity-60 backdrop-blur"
+                    >
+                      <UserRound className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="flex h-9 flex-1 cursor-not-allowed items-center justify-center whitespace-nowrap rounded-full bg-deep-teal px-3 font-sans text-label-sm text-on-primary opacity-60">
+                      Book Appointment
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href={`/doctors/${active.id}`}
+                      aria-label={`View ${active.name} profile`}
+                      title="View Profile"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/30 text-deep-teal backdrop-blur transition-all duration-200 hover:border-mint-accent hover:bg-white/45 hover:shadow-[0_0_14px_rgb(153_246_228_/_0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <UserRound className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href={`/doctors/${active.id}/book`}
+                      className="flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-deep-teal px-3 font-sans text-label-sm text-on-primary transition-all duration-200 hover:bg-primary hover:shadow-[0_0_14px_rgb(153_246_228_/_0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    >
+                      Book Appointment
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
+
+            {/* Autoplay progress bar — paused/reduced-motion অবস্থায় থেমে থাকে। */}
+            {hasMultiple ? (
+              <div className="mt-1.5 h-0.5 w-full overflow-hidden rounded-full bg-white/40">
+                <div
+                  key={`${active.id}-${safeIndex}`}
+                  className="homepage-progress h-full rounded-full bg-primary"
+                  style={{ animationPlayState: paused || reduceMotion ? "paused" : "running" }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 
+        {/* Mobile: dots + progress (Stitch mobile reference) */}
         {hasMultiple ? (
-          <div className="mt-2.5 flex items-center justify-between gap-3 px-1">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Select featured doctor">
+          <div className="mt-2 flex items-center justify-between gap-3 px-1 md:hidden">
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Doctor slides">
               {visibleDoctors.map((doctor, dotIndex) => {
                 const selected = dotIndex === safeIndex;
                 return (
@@ -267,15 +313,76 @@ export function HeroDoctorCarousel({ doctors }: { doctors: PublicDoctor[] }) {
                     aria-label={`Show ${doctor.name}`}
                     onClick={() => goTo(dotIndex)}
                     className={`h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      selected ? "w-6 bg-primary" : "w-2 bg-outline hover:bg-secondary-text"
+                      selected ? "w-6 bg-primary" : "w-2 bg-outline"
                     }`}
                   />
                 );
               })}
             </div>
-            <span className="font-sans text-label-sm tabular-nums text-secondary-text">
-              {safeIndex + 1} / {count}
-            </span>
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-container">
+              <div
+                key={`m-${active.id}-${safeIndex}`}
+                className="homepage-progress h-full rounded-full bg-primary"
+                style={{ animationPlayState: paused || reduceMotion ? "paused" : "running" }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {/* Desktop: thumbnail strip (Stitch desktop reference) */}
+        {hasMultiple ? (
+          <div
+            className="mt-2.5 hidden gap-2 md:grid"
+            style={{ gridTemplateColumns: `repeat(${Math.min(count, 5)}, minmax(0, 1fr))` }}
+            role="tablist"
+            aria-label="Select featured doctor"
+          >
+            {visibleDoctors.map((doctor, thumbIndex) => {
+              const selected = thumbIndex === safeIndex;
+              return (
+                <button
+                  key={doctor.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-label={`Show ${doctor.name}`}
+                  onClick={() => goTo(thumbIndex)}
+                  className={`flex min-w-0 items-center gap-2 rounded-lg p-1.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    selected
+                      ? "border-2 border-primary bg-soft-mint"
+                      : "border border-outline bg-background hover:bg-surface-container"
+                  }`}
+                >
+                  <div className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md bg-surface-container">
+                    {isOptimizableImage(doctor.avatarUrl) ? (
+                      <Image
+                        src={doctor.avatarUrl}
+                        alt=""
+                        fill
+                        sizes="40px"
+                        className="object-cover object-top"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-primary">
+                        <Stethoscope className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                  <span className="min-w-0">
+                    <span className="block truncate font-sans text-label-sm text-on-surface">
+                      {doctor.name}
+                    </span>
+                    <span
+                      className={`block truncate text-[11px] ${
+                        selected ? "text-primary" : "text-on-surface-variant"
+                      }`}
+                    >
+                      {doctor.specialty}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ) : null}
       </div>

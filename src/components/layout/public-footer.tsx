@@ -3,38 +3,74 @@ import { HeartPulse } from "lucide-react";
 
 export function PublicFooter() {
   return (
-    <footer className="mt-16 border-t border-outline bg-surface">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3 md:px-6">
-        <div>
-          <div className="flex items-center gap-2 text-foreground">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-soft-mint">
-              <HeartPulse className="h-5 w-5 text-primary" aria-hidden="true" />
-            </span>
-            <span className="font-display text-title-lg">ProCare</span>
+    <footer className="border-t border-navy-elevated bg-midnight-navy pb-8 pt-14 text-on-navy">
+      <div className="mx-auto max-w-7xl px-4 md:px-6">
+        <div className="grid grid-cols-1 gap-8 border-b border-navy-elevated pb-8 md:grid-cols-12">
+          <div className="flex flex-col gap-4 md:col-span-4">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-deep-teal text-mint-accent">
+                <HeartPulse className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="font-display text-title-lg text-on-navy">ProCare</span>
+            </div>
+            <p className="max-w-xs text-body-sm text-navy-muted">
+              ProCare connects patients with verified specialists and healthcare facilities.
+              This platform does not replace emergency medical care.
+            </p>
           </div>
-          <p className="mt-3 text-body-sm text-secondary-text">
-            ProCare connects patients with verified specialists and healthcare facilities.
-            This platform does not replace emergency medical care.
-          </p>
+
+          <div className="flex flex-col gap-2 md:col-span-2">
+            <h3 className="font-sans text-label-lg text-on-navy">Platform</h3>
+            <Link href="/" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Home
+            </Link>
+            <Link href="/doctors" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Find Doctors
+            </Link>
+            <Link href="/facilities" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Hospitals &amp; Clinics
+            </Link>
+          </div>
+
+          <div className="flex flex-col gap-2 md:col-span-3">
+            <h3 className="font-sans text-label-lg text-on-navy">Portals</h3>
+            <Link href="/dashboard" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Patient Dashboard
+            </Link>
+            <Link href="/login" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Doctor Portal
+            </Link>
+            <Link href="/login" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Facility Operators
+            </Link>
+          </div>
+
+          <div className="flex flex-col gap-2 md:col-span-3">
+            <h3 className="font-sans text-label-lg text-on-navy">Health Disclaimer</h3>
+            <p className="text-body-sm text-navy-muted">
+              Information on ProCare is for general guidance only. Always consult a qualified
+              healthcare professional for diagnosis and treatment.
+            </p>
+            <p className="text-body-sm text-navy-muted">
+              Educational project: all doctor, facility and patient profiles shown here are
+              fictional demo data.
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 className="font-display text-title-md text-foreground">Quick Links</h3>
-          <ul className="mt-3 space-y-2 text-body-sm text-secondary-text">
-            <li><Link href="/" className="transition-colors hover:text-primary">Home</Link></li>
-            <li><Link href="/facilities" className="transition-colors hover:text-primary">Facilities</Link></li>
-            <li><Link href="/doctors" className="transition-colors hover:text-primary">Find Specialists</Link></li>
-          </ul>
+
+        <div className="flex flex-col items-start justify-between gap-3 pt-6 sm:flex-row sm:items-center">
+          <span className="text-body-sm text-navy-muted">
+            © ProCare · Assignment-10_CAT_0001
+          </span>
+          <div className="flex items-center gap-6">
+            <Link href="/doctors" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Find Specialists
+            </Link>
+            <Link href="/facilities" className="text-body-sm text-navy-muted transition-colors hover:text-mint-accent">
+              Facilities
+            </Link>
+          </div>
         </div>
-        <div>
-          <h3 className="font-display text-title-md text-foreground">Health Disclaimer</h3>
-          <p className="mt-3 text-body-sm text-secondary-text">
-            Information on ProCare is for general guidance only. Always consult a qualified
-            healthcare professional for diagnosis and treatment.
-          </p>
-        </div>
-      </div>
-      <div className="border-t border-outline px-4 py-4 text-center text-xs text-secondary-text">
-        © ProCare · Assignment-10_CAT_0001
       </div>
     </footer>
   );

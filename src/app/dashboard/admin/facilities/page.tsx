@@ -112,6 +112,7 @@ export default function AdminFacilitiesPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="clinic">Clinic</SelectItem>
+                <SelectItem value="hospital">Hospital</SelectItem>
                 <SelectItem value="diagnostic_center">Diagnostic Center</SelectItem>
               </SelectContent>
             </Select>

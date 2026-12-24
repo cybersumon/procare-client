@@ -9,6 +9,7 @@ const LOCATIONS = ["Dhaka", "Chattogram", "Sylhet"] as const;
 
 const FACILITY_TYPES = [
   { value: "all", label: "All Facilities" },
+  { value: "hospital", label: "Hospitals" },
   { value: "clinic", label: "Clinics" },
   { value: "diagnostic_center", label: "Diagnostic Centers" },
 ] as const;

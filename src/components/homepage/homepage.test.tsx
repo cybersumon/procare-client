@@ -15,6 +15,7 @@ import type { Facility, PublicDoctor } from "@/lib/api/types";
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/image", () => ({
@@ -58,6 +59,7 @@ function makeFacility(overrides: Partial<Facility> & { id: string; name: string 
     email: null,
     website: null,
     logoUrl: null,
+    imageUrl: null,
     departmentIds: [],
     status: "active",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -132,8 +134,12 @@ describe("HeroDoctorCarousel", () => {
     render(<HeroDoctorCarousel doctors={[makeDoctor({ id: "d1", name: "Dr. One" })]} />);
     expect(screen.getByRole("heading", { name: "Dr. One" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Next doctor/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View Profile" })).toHaveAttribute("href", "/doctors/d1");
-    expect(screen.getByRole("link", { name: "Book Appointment" })).toHaveAttribute("href", "/doctors/d1");
+    // Icon-only profile link-এর accessible name doctor-এর নাম ধারণ করে (aria-label)।
+    expect(screen.getByRole("link", { name: "View Dr. One profile" })).toHaveAttribute(
+      "href",
+      "/doctors/d1",
+    );
+    expect(screen.getByRole("link", { name: "Book Appointment" })).toHaveAttribute("href", "/doctors/d1/book");
   });
 
   it("navigates between multiple doctors and preserves admin order", () => {
@@ -151,7 +157,9 @@ describe("HeroDoctorCarousel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Previous doctor/i }));
     expect(screen.getByRole("heading", { name: "Dr. One" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /Show Dr. Three/i }));
+    // Desktop thumbnail strip ও mobile dots — দুই tablist-এ একই doctor আছে; desktop strip ব্যবহার করি।
+    const desktopTabs = within(screen.getByRole("tablist", { name: /Select featured doctor/i }));
+    fireEvent.click(desktopTabs.getByRole("tab", { name: /Show Dr. Three/i }));
     expect(screen.getByRole("heading", { name: "Dr. Three" })).toBeInTheDocument();
   });
 
@@ -160,7 +168,8 @@ describe("HeroDoctorCarousel", () => {
       makeDoctor({ id: `d${index}`, name: `Dr. ${index}` }),
     );
     render(<HeroDoctorCarousel doctors={doctors} />);
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    const desktopTabs = within(screen.getByRole("tablist", { name: /Select featured doctor/i }));
+    expect(desktopTabs.getAllByRole("tab")).toHaveLength(5);
   });
 
   it("autoplays and cleans up the timer on unmount", () => {
@@ -373,7 +382,7 @@ describe("HomePage integration", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows loading then error with retry on API failure", async () => {
+  it("keeps static sections visible and shows localized error with retry on API failure", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -400,8 +409,13 @@ describe("HomePage integration", () => {
       </QueryClientProvider>,
     );
 
+    // Static hero ও FAQ API ব্যর্থ হলেও দৃশ্যমান থাকে।
+    expect(screen.getByRole("heading", { name: /Exceptional care/i })).toBeInTheDocument();
+    expect(screen.getByText(/Frequently asked questions/i)).toBeInTheDocument();
+
     expect(await screen.findByRole("alert")).toHaveTextContent("Server error");
-    fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
+    // Hero ও featured section — দুই জায়গায় localized retry আছে; যেকোনোটি একই query refetch করে।
+    fireEvent.click(screen.getAllByRole("button", { name: /Retry/i })[0]);
     expect(await screen.findByText(/Verified specialists are being added/i)).toBeInTheDocument();
   });
 });

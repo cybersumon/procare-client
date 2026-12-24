@@ -2,14 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Star, Stethoscope } from "lucide-react";
 
+import { isPreviewRecord } from "@/components/homepage/homepage-preview";
 import type { PublicDoctor } from "@/lib/api/types";
+import { isOptimizableImage } from "@/lib/media";
 import { formatCurrency } from "@/lib/utils";
 
 const MAX_FEATURED = 6;
-
-function isOptimizableImage(url: string | null | undefined): url is string {
-  return typeof url === "string" && url.startsWith("https://i.ibb.co/");
-}
 
 function DoctorImage({ doctor }: { doctor: PublicDoctor }) {
   if (isOptimizableImage(doctor.avatarUrl)) {
@@ -38,7 +36,7 @@ export function FeaturedSpecialists({ doctors }: { doctors: PublicDoctor[] }) {
   const visible = doctors.slice(0, MAX_FEATURED);
 
   return (
-    <section id="featured-doctors" className="border-t border-outline bg-surface py-14 md:py-22">
+    <section id="featured-doctors" className="border-t border-outline bg-surface py-14 md:py-section-lg">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
@@ -106,7 +104,7 @@ export function FeaturedSpecialists({ doctors }: { doctors: PublicDoctor[] }) {
                       ) : null}
                     </div>
 
-                    <div className="flex flex-col gap-1 p-5">
+                    <div className="flex flex-col gap-1 p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-sans text-label-md text-primary">{specialtyLine}</span>
                         {doctor.averageRating !== null ? (
@@ -126,20 +124,34 @@ export function FeaturedSpecialists({ doctors }: { doctors: PublicDoctor[] }) {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-2 px-5 pb-5">
+                  <div className="flex flex-col gap-2 px-6 pb-6">
                     <div className="grid grid-cols-2 gap-2">
-                      <Link
-                        href={`/doctors/${doctor.id}`}
-                        className="rounded-full border border-outline bg-surface py-3 text-center font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        View Profile
-                      </Link>
-                      <Link
-                        href={`/doctors/${doctor.id}`}
-                        className="rounded-full bg-deep-teal py-3 text-center font-sans text-label-md text-on-primary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                      >
-                        Book Appointment
-                      </Link>
+                      {isPreviewRecord(doctor.id) ? (
+                        // Preview fixture record — real booking/payment action নিষ্ক্রিয়।
+                        <>
+                          <span className="cursor-not-allowed rounded-full border border-outline bg-surface py-3 text-center font-sans text-label-md text-secondary-text opacity-60">
+                            View Profile
+                          </span>
+                          <span className="cursor-not-allowed rounded-full bg-deep-teal py-3 text-center font-sans text-label-md text-on-primary opacity-60">
+                            Book Appointment
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            href={`/doctors/${doctor.id}`}
+                            className="rounded-full border border-outline bg-surface py-3 text-center font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            View Profile
+                          </Link>
+                          <Link
+                            href={`/doctors/${doctor.id}/book`}
+                            className="rounded-full bg-deep-teal py-3 text-center font-sans text-label-md text-on-primary transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          >
+                            Book Appointment
+                          </Link>
+                        </>
+                      )}
                     </div>
                   </div>
                 </article>

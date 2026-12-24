@@ -78,7 +78,7 @@ export function SpecialtyGrid({ specialties }: { specialties: HomepageSpecialty[
                 <Link
                   key={item.specialty}
                   href={`/doctors?specialty=${encodeURIComponent(item.specialty)}`}
-                  className="inline-flex items-center gap-3 rounded-full border border-outline bg-background px-5 py-3 transition-colors hover:border-primary hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex items-center gap-3 rounded-full border border-outline bg-background px-6 py-3.5 transition-colors hover:border-primary hover:bg-soft-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-primary">
                     <Icon className="h-4 w-4" aria-hidden="true" />

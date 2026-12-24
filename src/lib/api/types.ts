@@ -29,11 +29,13 @@ export interface AuthUser {
   image?: string | null;
 }
 
+export type FacilityType = "hospital" | "clinic" | "diagnostic_center";
+
 export interface Facility {
   id: string;
   name: string;
   slug: string;
-  type: "clinic" | "diagnostic_center";
+  type: FacilityType;
   description: string | null;
   address: string;
   city: string;
@@ -41,6 +43,7 @@ export interface Facility {
   email: string | null;
   website: string | null;
   logoUrl: string | null;
+  imageUrl: string | null;
   departmentIds: string[];
   status: "active" | "suspended";
   createdAt: string;
