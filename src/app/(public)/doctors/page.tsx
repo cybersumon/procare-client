@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Search, Star } from "lucide-react";
 
@@ -18,9 +19,12 @@ import { doctorsApi, type PublicDoctorQuery } from "@/lib/api/doctors";
 import { formatCurrency } from "@/lib/utils";
 
 export default function DoctorsPage() {
-  const [name, setName] = useState("");
-  const [specialty, setSpecialty] = useState("");
-  const [city, setCity] = useState("");
+  const searchParams = useSearchParams();
+  // Homepage search থেকে আসা supported query params (search, specialty, city) প্রাথমিক মান হিসেবে ব্যবহার করি।
+  const initialSearch = searchParams.get("search") ?? "";
+  const [name, setName] = useState(initialSearch);
+  const [specialty, setSpecialty] = useState(searchParams.get("specialty") ?? "");
+  const [city, setCity] = useState(searchParams.get("city") ?? "");
   const [sort, setSort] = useState<PublicDoctorQuery["sort"]>("newest");
   const [page, setPage] = useState(1);
 

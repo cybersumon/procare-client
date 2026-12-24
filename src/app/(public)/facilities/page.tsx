@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, MapPin, Search } from "lucide-react";
 
@@ -19,9 +20,14 @@ import { facilitiesApi, type PublicFacilityQuery } from "@/lib/api/facilities";
 const ALL = "all";
 
 export default function FacilitiesPage() {
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState<string>(ALL);
-  const [city, setCity] = useState("");
+  const searchParams = useSearchParams();
+  // Homepage search থেকে আসা supported query params (search, city, type) প্রাথমিক মান হিসেবে ব্যবহার করি।
+  const initialType = searchParams.get("type");
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const [type, setType] = useState<string>(
+    initialType === "clinic" || initialType === "diagnostic_center" ? initialType : ALL,
+  );
+  const [city, setCity] = useState(searchParams.get("city") ?? "");
   const [department, setDepartment] = useState("");
   const [sort, setSort] = useState<"name_asc" | "newest">("name_asc");
   const [page, setPage] = useState(1);
