@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicDoctor } from "@/lib/api/types";
 import {
+  buildOperatorAnalyticsCsv,
+  collectAllPages,
+  computeOperatorAppointmentBreakdown,
   countDoctorsByDepartment,
   mergeAffiliatedDoctors,
   summarizeSlotSchedule,
@@ -87,5 +90,81 @@ describe("countDoctorsByDepartment", () => {
   it("returns zero counts when there are no doctors", () => {
     const counts = countDoctorsByDepartment([{ id: "dep1", specialty: "Cardiology" }], []);
     expect(counts[0].doctorCount).toBe(0);
+  });
+});
+
+describe("computeOperatorAppointmentBreakdown", () => {
+  const rows = [
+    { status: "completed", mode: "in_person", doctorId: "d1", doctorName: "Dr. A", paymentStatus: "paid" },
+    { status: "completed", mode: "online", doctorId: "d1", doctorName: "Dr. A", paymentStatus: "paid" },
+    { status: "cancelled", mode: "online", doctorId: "d2", doctorName: "Dr. B", paymentStatus: null },
+    { status: "pending", mode: "in_person", doctorId: "d2", doctorName: "Dr. B", paymentStatus: "pending" },
+  ];
+
+  it("computes status, mode, payment and doctor distributions", () => {
+    const result = computeOperatorAppointmentBreakdown(rows);
+    expect(result.total).toBe(4);
+    expect(result.completed).toBe(2);
+    expect(result.cancelled).toBe(1);
+    expect(result.completionRate).toBe(50);
+    expect(result.byStatus).toEqual({ completed: 2, cancelled: 1, pending: 1 });
+    expect(result.byMode).toEqual({ in_person: 2, online: 2 });
+    expect(result.byPaymentStatus).toEqual({ paid: 2, no_record: 1, pending: 1 });
+    expect(result.byDoctor).toEqual([
+      { doctorId: "d1", doctorName: "Dr. A", total: 2, completed: 2, cancelled: 0 },
+      { doctorId: "d2", doctorName: "Dr. B", total: 2, completed: 0, cancelled: 1 },
+    ]);
+  });
+
+  it("returns zeroed metrics for an empty list", () => {
+    const result = computeOperatorAppointmentBreakdown([]);
+    expect(result.total).toBe(0);
+    expect(result.completionRate).toBe(0);
+    expect(result.byDoctor).toEqual([]);
+  });
+});
+
+describe("collectAllPages", () => {
+  it("collects every page until total is reached", async () => {
+    const pages = [
+      { data: [1, 2], total: 5, limit: 2 },
+      { data: [3, 4], total: 5, limit: 2 },
+      { data: [5], total: 5, limit: 2 },
+    ];
+    const result = await collectAllPages(async (page) => pages[page - 1]);
+    expect(result.items).toEqual([1, 2, 3, 4, 5]);
+    expect(result.truncated).toBe(false);
+  });
+
+  it("flags truncation when maxPages is exceeded", async () => {
+    const result = await collectAllPages(
+      async () => ({ data: [1, 2], total: 100, limit: 2 }),
+      2,
+    );
+    expect(result.items).toEqual([1, 2, 1, 2]);
+    expect(result.truncated).toBe(true);
+  });
+
+  it("stops on an empty page", async () => {
+    const result = await collectAllPages(async () => ({ data: [], total: 0, limit: 10 }));
+    expect(result.items).toEqual([]);
+    expect(result.truncated).toBe(false);
+  });
+});
+
+describe("buildOperatorAnalyticsCsv", () => {
+  it("builds a header plus one line per month", () => {
+    const csv = buildOperatorAnalyticsCsv([
+      { month: "2026-11", total: 10, pending: 1, confirmed: 2, inProgress: 1, completed: 5, cancelled: 1 },
+    ]);
+    const lines = csv.split("\n");
+    expect(lines[0]).toBe("Month,Total,Pending,Confirmed,InProgress,Completed,Cancelled");
+    expect(lines[1]).toBe("2026-11,10,1,2,1,5,1");
+  });
+
+  it("returns only the header for no rows", () => {
+    expect(buildOperatorAnalyticsCsv([])).toBe(
+      "Month,Total,Pending,Confirmed,InProgress,Completed,Cancelled",
+    );
   });
 });

@@ -47,7 +47,11 @@ const OPERATOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/operator/departments", title: "Departments" },
   { prefix: "/dashboard/operator/appointments", title: "Appointments" },
   { prefix: "/dashboard/operator/schedule", title: "Schedule & Availability" },
+  { prefix: "/dashboard/operator/payments", title: "Payments & Revenue" },
+  { prefix: "/dashboard/operator/analytics", title: "Analytics & Reports" },
   { prefix: "/dashboard/operator/change-requests", title: "Change Requests" },
+  { prefix: "/dashboard/operator/notifications", title: "Notifications" },
+  { prefix: "/dashboard/operator/settings", title: "Profile & Settings" },
 ];
 
 function resolveTitle(

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
+  BarChart3,
   Bell,
   Building2,
   CalendarDays,
@@ -16,8 +17,10 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
   Stethoscope,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -42,7 +45,11 @@ const OPERATOR_NAV: OperatorNavItem[] = [
   { label: "Departments", href: "/dashboard/operator/departments", icon: Users },
   { label: "Appointments", href: "/dashboard/operator/appointments", icon: CalendarDays },
   { label: "Schedule", href: "/dashboard/operator/schedule", icon: CalendarRange },
+  { label: "Payments & Revenue", href: "/dashboard/operator/payments", icon: Wallet },
+  { label: "Analytics & Reports", href: "/dashboard/operator/analytics", icon: BarChart3 },
   { label: "Change Requests", href: "/dashboard/operator/change-requests", icon: FileDiff },
+  { label: "Notifications", href: "/dashboard/operator/notifications", icon: Bell },
+  { label: "Profile & Settings", href: "/dashboard/operator/settings", icon: Settings },
 ];
 
 const MOBILE_BOTTOM_NAV: OperatorNavItem[] = [
@@ -50,6 +57,7 @@ const MOBILE_BOTTOM_NAV: OperatorNavItem[] = [
   { label: "Facilities", href: "/dashboard/operator/facilities", icon: Building2 },
   { label: "Visits", href: "/dashboard/operator/appointments", icon: CalendarDays },
   { label: "Requests", href: "/dashboard/operator/change-requests", icon: FileDiff },
+  { label: "More", href: "/dashboard/operator/settings", icon: Settings },
 ];
 
 function initialsOf(name: string): string {
@@ -209,7 +217,7 @@ export function OperatorDashboardShell({
             </Link>
 
             <Link
-              href="/dashboard/notifications"
+              href="/dashboard/operator/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               className="relative rounded-full border border-outline bg-surface p-2 text-on-surface transition-colors hover:bg-surface-container"
             >
@@ -254,7 +262,7 @@ export function OperatorDashboardShell({
           </div>
           <div className="flex items-center gap-1.5">
             <Link
-              href="/dashboard/notifications"
+              href="/dashboard/operator/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               className="relative rounded-full border border-outline bg-surface p-2 text-on-surface"
             >
@@ -328,7 +336,7 @@ export function OperatorDashboardShell({
         {/* Mobile bottom nav */}
         <nav
           aria-label="Mobile bottom navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-outline bg-surface/95 px-2 py-2 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-outline bg-surface/95 px-2 py-2 backdrop-blur-md lg:hidden"
         >
           {MOBILE_BOTTOM_NAV.map((item) => {
             const Icon = item.icon;
