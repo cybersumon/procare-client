@@ -264,32 +264,40 @@ export default function AdminChangeRequestsPage() {
                   </div>
                 ) : null}
 
-                {request.status === "pending" ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRejectionReason("");
-                        setReasonError(null);
-                        setReviewTarget({ request, action: "approve" });
-                      }}
-                      className="rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRejectionReason("");
-                        setReasonError(null);
-                        setReviewTarget({ request, action: "reject" });
-                      }}
-                      className="rounded-full border border-error/40 px-4 py-1.5 font-sans text-label-md text-error transition-colors hover:bg-surface-container"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/dashboard/admin/change-requests/${request.id}?facilityId=${request.facilityId}`}
+                    className="rounded-full border border-outline px-4 py-1.5 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container"
+                  >
+                    Review Diff
+                  </Link>
+                  {request.status === "pending" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectionReason("");
+                          setReasonError(null);
+                          setReviewTarget({ request, action: "approve" });
+                        }}
+                        className="rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectionReason("");
+                          setReasonError(null);
+                          setReviewTarget({ request, action: "reject" });
+                        }}
+                        className="rounded-full border border-error/40 px-4 py-1.5 font-sans text-label-md text-error transition-colors hover:bg-surface-container"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  ) : null}
+                </div>
               </article>
             );
           })}

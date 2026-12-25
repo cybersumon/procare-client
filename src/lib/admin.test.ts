@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  adminAppointmentStatusLabel,
   buildChangeDiffRows,
   canToggleAccountStatus,
+  consultationModeLabel,
   countDoctorsBySpecialty,
   facilityTypeLabel,
   formatChangeFieldLabel,
+  isVerifiedPayment,
   nextAccountStatus,
   parseKeywordList,
+  paymentStatusLabel,
   resolveAccountStatus,
+  supportTicketStatusLabel,
+  supportTicketTone,
   verificationLabel,
   verificationTone,
 } from "@/lib/admin";
@@ -117,5 +123,57 @@ describe("parseKeywordList", () => {
   it("splits, trims and drops empty entries", () => {
     expect(parseKeywordList(" heart , cardiac ,, ")).toEqual(["heart", "cardiac"]);
     expect(parseKeywordList("")).toEqual([]);
+  });
+});
+
+describe("isVerifiedPayment", () => {
+  const base = {
+    paymentStatus: "paid",
+    currency: "BDT",
+    reconciliationRequired: false,
+    validatedAt: "2026-12-24T10:31:43.000Z",
+    amount: 1500,
+  };
+
+  it("accepts a fully validated paid BDT transaction", () => {
+    expect(isVerifiedPayment(base)).toBe(true);
+  });
+
+  it("rejects unpaid, non-BDT, unvalidated and reconciliation-flagged rows", () => {
+    expect(isVerifiedPayment({ ...base, paymentStatus: "initiated" })).toBe(false);
+    expect(isVerifiedPayment({ ...base, currency: "USD" })).toBe(false);
+    expect(isVerifiedPayment({ ...base, validatedAt: null })).toBe(false);
+    expect(isVerifiedPayment({ ...base, reconciliationRequired: true })).toBe(false);
+    expect(isVerifiedPayment({ ...base, amount: 0 })).toBe(false);
+  });
+});
+
+describe("paymentStatusLabel", () => {
+  it("maps backend payment statuses to admin labels", () => {
+    expect(paymentStatusLabel("paid")).toBe("Verified");
+    expect(paymentStatusLabel("initiated")).toBe("Pending");
+    expect(paymentStatusLabel("failed")).toBe("Failed");
+    expect(paymentStatusLabel("review")).toBe("Needs Review");
+    expect(paymentStatusLabel(null)).toBe("No record");
+  });
+});
+
+describe("support ticket helpers", () => {
+  it("maps statuses to labels and tones", () => {
+    expect(supportTicketStatusLabel("open")).toBe("Open");
+    expect(supportTicketStatusLabel("in_progress")).toBe("In Progress");
+    expect(supportTicketStatusLabel("resolved")).toBe("Resolved");
+    expect(supportTicketStatusLabel("closed")).toBe("Closed");
+    expect(supportTicketTone("resolved")).toBe("success");
+    expect(supportTicketTone("closed")).toBe("muted");
+  });
+});
+
+describe("appointment label helpers", () => {
+  it("maps appointment statuses and consultation modes", () => {
+    expect(adminAppointmentStatusLabel("in_progress")).toBe("In Progress");
+    expect(adminAppointmentStatusLabel("cancelled")).toBe("Cancelled");
+    expect(consultationModeLabel("online")).toBe("Online Video");
+    expect(consultationModeLabel("in_person")).toBe("In-person Visit");
   });
 });

@@ -6,18 +6,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
+  BarChart3,
   Bell,
   Building2,
+  CalendarDays,
   ChevronRight,
   FileDiff,
   HeartPulse,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   ShieldCheck,
+  Star,
   Stethoscope,
   UserCog,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -68,7 +73,17 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { label: "Healthcare Facilities", href: "/dashboard/admin/facilities", icon: Building2 },
       { label: "Departments & Specialties", href: "/dashboard/admin/departments", icon: Users },
+      { label: "Appointments", href: "/dashboard/admin/appointments", icon: CalendarDays },
       { label: "Change Requests", href: "/dashboard/admin/change-requests", icon: FileDiff },
+    ],
+  },
+  {
+    heading: "Financial & Operations",
+    items: [
+      { label: "Payments & Transactions", href: "/dashboard/admin/payments", icon: Wallet },
+      { label: "Analytics & Reports", href: "/dashboard/admin/analytics", icon: BarChart3 },
+      { label: "Reviews & Moderation", href: "/dashboard/admin/reviews", icon: Star },
+      { label: "Support Center", href: "/dashboard/admin/support-tickets", icon: MessageSquare },
     ],
   },
 ];

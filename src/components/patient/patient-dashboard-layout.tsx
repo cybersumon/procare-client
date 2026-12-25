@@ -64,7 +64,12 @@ const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/admin/facilities/new", title: "Create Facility" },
   { prefix: "/dashboard/admin/facilities", title: "Healthcare Facilities" },
   { prefix: "/dashboard/admin/departments", title: "Departments & Specialties" },
+  { prefix: "/dashboard/admin/appointments", title: "Appointment Management" },
   { prefix: "/dashboard/admin/change-requests", title: "Facility Change Requests" },
+  { prefix: "/dashboard/admin/payments", title: "Payments & Transactions" },
+  { prefix: "/dashboard/admin/analytics", title: "Platform Analytics & Reports" },
+  { prefix: "/dashboard/admin/reviews", title: "Reviews & Moderation" },
+  { prefix: "/dashboard/admin/support-tickets", title: "Support Management" },
 ];
 
 function resolveTitle(

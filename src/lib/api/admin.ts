@@ -120,7 +120,29 @@ export const adminAppointmentsApi = {
     api.get<ApiPaginated<AdminAppointment>>("/api/admin/appointments", { query: { ...query } }),
 };
 
+/** GET /api/admin/tickets item — backend serializeAdminSupportTicket shape। */
+export interface AdminSupportTicket {
+  id: string;
+  ticketReference: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const adminTransactionsApi = {
   list: (query: { page?: number; limit?: number; status?: string } = {}) =>
     api.get<ApiPaginated<AdminTransaction>>("/api/admin/transactions", { query: { ...query } }),
+};
+
+export const adminSupportTicketsApi = {
+  list: (query: { page?: number; limit?: number; status?: string } = {}) =>
+    api.get<ApiPaginated<AdminSupportTicket>>("/api/admin/tickets", { query: { ...query } }),
+  updateStatus: (id: string, status: AdminSupportTicket["status"]) =>
+    api.patch<ApiSuccess<AdminSupportTicket>>(`/api/admin/tickets/${encodeURIComponent(id)}`, {
+      status,
+    }),
 };
