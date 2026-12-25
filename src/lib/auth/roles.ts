@@ -41,3 +41,30 @@ export function getSafeRedirectPath(next: string | null | undefined, fallback = 
   if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
   return next;
 }
+
+/** প্রতিটি role-এর নিজস্ব dashboard home path (backend role "user" = patient)। */
+export const ROLE_DASHBOARD_PATHS: Record<UserRole, string> = {
+  admin: "/dashboard/admin",
+  doctor: "/dashboard/doctor",
+  operator: "/dashboard/operator",
+  user: "/dashboard",
+};
+
+export function getRoleDashboardPath(role: UserRole | undefined | null): string {
+  if (!role) return "/dashboard";
+  return ROLE_DASHBOARD_PATHS[role] ?? "/dashboard";
+}
+
+/**
+ * Login-এর পর গন্তব্য নির্ধারণ:
+ * - নিরাপদ internal `next` থাকলে সেটাই (authorized return URL সংরক্ষিত)।
+ * - নাহলে role-এর নিজস্ব dashboard।
+ * Cross-role path `next`-এ এলে layout-ই access denied দেখায়, তাই এখানে জোর করে বদলানো হয় না।
+ */
+export function resolvePostLoginPath(
+  next: string | null | undefined,
+  role: UserRole | undefined | null,
+): string {
+  const fallback = getRoleDashboardPath(role);
+  return getSafeRedirectPath(next, fallback);
+}

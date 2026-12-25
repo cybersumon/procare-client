@@ -23,8 +23,8 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
-import { getSafeRedirectPath } from "@/lib/auth/roles";
-import { useAuth } from "@/lib/auth/session";
+import { resolvePostLoginPath } from "@/lib/auth/roles";
+import { normalizeSessionUser, useAuth } from "@/lib/auth/session";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
 export default function LoginPage() {
@@ -51,8 +51,11 @@ export default function LoginPage() {
       return;
     }
     await refresh();
+    // Role-ভিত্তিক dashboard destination — session user থেকে role নেওয়া হয়।
+    const session = await authClient.getSession();
+    const sessionUser = normalizeSessionUser(session?.data?.user);
     toast.success("Signed in successfully.");
-    router.push(getSafeRedirectPath(searchParams.get("next")));
+    router.push(resolvePostLoginPath(searchParams.get("next"), sessionUser?.role));
     router.refresh();
   };
 

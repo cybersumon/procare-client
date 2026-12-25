@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { canAccessRole, getNavForRole, getSafeRedirectPath, ROLE_LABELS } from "@/lib/auth/roles";
+import {
+  canAccessRole,
+  getNavForRole,
+  getRoleDashboardPath,
+  getSafeRedirectPath,
+  resolvePostLoginPath,
+  ROLE_DASHBOARD_PATHS,
+  ROLE_LABELS,
+} from "@/lib/auth/roles";
 
 describe("role-based navigation", () => {
   it("returns only items allowed for the role", () => {
@@ -48,5 +56,33 @@ describe("getSafeRedirectPath", () => {
     expect(getSafeRedirectPath("//evil.example")).toBe("/dashboard");
     expect(getSafeRedirectPath("/\\evil")).toBe("/dashboard");
     expect(getSafeRedirectPath(null)).toBe("/dashboard");
+  });
+});
+
+describe("role dashboard routing", () => {
+  it("maps each backend role to its dashboard home", () => {
+    expect(ROLE_DASHBOARD_PATHS).toEqual({
+      admin: "/dashboard/admin",
+      doctor: "/dashboard/doctor",
+      operator: "/dashboard/operator",
+      user: "/dashboard",
+    });
+    expect(getRoleDashboardPath("admin")).toBe("/dashboard/admin");
+    expect(getRoleDashboardPath("doctor")).toBe("/dashboard/doctor");
+    expect(getRoleDashboardPath("operator")).toBe("/dashboard/operator");
+    expect(getRoleDashboardPath("user")).toBe("/dashboard");
+    expect(getRoleDashboardPath(null)).toBe("/dashboard");
+  });
+
+  it("preserves safe return URLs and falls back to the role dashboard", () => {
+    expect(resolvePostLoginPath(null, "admin")).toBe("/dashboard/admin");
+    expect(resolvePostLoginPath(null, "doctor")).toBe("/dashboard/doctor");
+    expect(resolvePostLoginPath(null, "operator")).toBe("/dashboard/operator");
+    expect(resolvePostLoginPath(null, "user")).toBe("/dashboard");
+    expect(resolvePostLoginPath("/dashboard/operator/facilities", "operator")).toBe(
+      "/dashboard/operator/facilities",
+    );
+    expect(resolvePostLoginPath("https://evil.example", "admin")).toBe("/dashboard/admin");
+    expect(resolvePostLoginPath("//evil.example", "doctor")).toBe("/dashboard/doctor");
   });
 });
