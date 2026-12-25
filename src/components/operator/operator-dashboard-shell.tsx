@@ -9,7 +9,9 @@ import {
   Bell,
   Building2,
   CalendarDays,
+  CalendarRange,
   ChevronRight,
+  FileDiff,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -38,14 +40,16 @@ const OPERATOR_NAV: OperatorNavItem[] = [
   { label: "My Facilities", href: "/dashboard/operator/facilities", icon: Building2 },
   { label: "Affiliated Doctors", href: "/dashboard/operator/doctors", icon: Stethoscope },
   { label: "Departments", href: "/dashboard/operator/departments", icon: Users },
-  { label: "Appointments", href: "/dashboard/operator/appointments", icon: CalendarDays, proposed: true },
+  { label: "Appointments", href: "/dashboard/operator/appointments", icon: CalendarDays },
+  { label: "Schedule", href: "/dashboard/operator/schedule", icon: CalendarRange },
+  { label: "Change Requests", href: "/dashboard/operator/change-requests", icon: FileDiff },
 ];
 
 const MOBILE_BOTTOM_NAV: OperatorNavItem[] = [
   { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
   { label: "Facilities", href: "/dashboard/operator/facilities", icon: Building2 },
-  { label: "Doctors", href: "/dashboard/operator/doctors", icon: Stethoscope },
-  { label: "Depts", href: "/dashboard/operator/departments", icon: Users },
+  { label: "Visits", href: "/dashboard/operator/appointments", icon: CalendarDays },
+  { label: "Requests", href: "/dashboard/operator/change-requests", icon: FileDiff },
 ];
 
 function initialsOf(name: string): string {

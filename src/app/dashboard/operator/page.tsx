@@ -59,6 +59,14 @@ export default function OperatorOverviewPage() {
     retry: false,
   });
 
+  // Today's Visits — প্রকৃত appointment ডেটা (slot নয়)।
+  const todayAppointmentsQuery = useQuery({
+    queryKey: ["operator-appointments", activeFacilityId, "today"],
+    queryFn: () => operatorApi.appointments(activeFacilityId, { localDate: today, limit: 1 }),
+    enabled: Boolean(activeFacilityId),
+    retry: false,
+  });
+
   if (facilitiesQuery.isLoading) {
     return (
       <div className="flex flex-col gap-6">
@@ -106,7 +114,7 @@ export default function OperatorOverviewPage() {
   const monthly = analytics?.monthly ?? [];
   const maxMonthly = Math.max(1, ...monthly.map((row) => row.total));
 
-  const todayVisits = todaySlots.length;
+  const todayVisits = todayAppointmentsQuery.data?.total ?? null;
   const openSlots = todaySlots.filter((slot) => slot.state === "available").length;
 
   return (
@@ -195,9 +203,17 @@ export default function OperatorOverviewPage() {
         </div>
         <div className="flex flex-col gap-1 rounded-xl border border-outline bg-surface p-4">
           <span className="font-sans text-body-sm text-on-surface-variant">Today&apos;s Visits</span>
-          <p className="font-display text-headline-md tabular-nums text-deep-teal">{todayVisits}</p>
+          <p className="font-display text-headline-md tabular-nums text-deep-teal">
+            {todayAppointmentsQuery.isLoading
+              ? "—"
+              : todayAppointmentsQuery.isError
+                ? "—"
+                : todayVisits}
+          </p>
           <span className="font-sans text-label-md text-on-surface-variant">
-            {openSlots} open slot{openSlots === 1 ? "" : "s"}
+            {todayAppointmentsQuery.isError
+              ? "Unavailable"
+              : `${openSlots} available slot${openSlots === 1 ? "" : "s"}`}
           </span>
         </div>
         <div className="flex flex-col gap-1 rounded-xl border border-outline bg-surface p-4">

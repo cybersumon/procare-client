@@ -45,6 +45,9 @@ const OPERATOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/operator/facilities", title: "My Facilities" },
   { prefix: "/dashboard/operator/doctors", title: "Affiliated Doctors" },
   { prefix: "/dashboard/operator/departments", title: "Departments" },
+  { prefix: "/dashboard/operator/appointments", title: "Appointments" },
+  { prefix: "/dashboard/operator/schedule", title: "Schedule & Availability" },
+  { prefix: "/dashboard/operator/change-requests", title: "Change Requests" },
 ];
 
 function resolveTitle(
