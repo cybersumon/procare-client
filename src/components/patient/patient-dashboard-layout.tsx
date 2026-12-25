@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { DoctorDashboardShell } from "@/components/doctor/doctor-dashboard-shell";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { PatientDashboardShell } from "@/components/patient/patient-dashboard-shell";
 import { Button } from "@/components/ui/button";
@@ -22,9 +23,21 @@ const PATIENT_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/ai-assistant", title: "AI Healthcare Assistant" },
 ];
 
-function resolveTitle(pathname: string): string {
-  const match = PATIENT_ROUTE_TITLES.find((entry) => pathname.startsWith(entry.prefix));
-  return match?.title ?? "Overview";
+/** Doctor route → পেজের শিরোনাম। */
+const DOCTOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/dashboard/doctor/appointments", title: "Appointments" },
+  { prefix: "/dashboard/doctor/calendar", title: "Schedule Calendar" },
+  { prefix: "/dashboard/doctor/availability", title: "Availability & Time Slots" },
+  { prefix: "/dashboard/doctor/consultations", title: "Consultations" },
+];
+
+function resolveTitle(
+  pathname: string,
+  routes: Array<{ prefix: string; title: string }> = PATIENT_ROUTE_TITLES,
+  fallback = "Overview",
+): string {
+  const match = routes.find((entry) => pathname.startsWith(entry.prefix));
+  return match?.title ?? fallback;
 }
 
 /**
@@ -49,8 +62,36 @@ export function PatientDashboardLayout({ children }: { children: React.ReactNode
     return <DashboardShell>{children}</DashboardShell>;
   }
 
+  const isDoctorRoute = pathname.startsWith("/dashboard/doctor");
+
   if (user.role === "user") {
     return <PatientDashboardShell title={resolveTitle(pathname)}>{children}</PatientDashboardShell>;
+  }
+
+  if (user.role === "doctor") {
+    if (isDoctorRoute) {
+      return (
+        <DoctorDashboardShell title={resolveTitle(pathname, DOCTOR_ROUTE_TITLES)}>
+          {children}
+        </DoctorDashboardShell>
+      );
+    }
+    // Doctor role patient-only route-এ গেলে access denied।
+    const isPatientRoute = PATIENT_ROUTE_TITLES.some((entry) => pathname.startsWith(entry.prefix));
+    if (isPatientRoute) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+          <h1 className="font-display text-headline-md text-on-surface">Doctor access only</h1>
+          <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+            This section is available to patient accounts. Your account role is a doctor.
+          </p>
+          <Button asChild>
+            <Link href="/dashboard/doctor">Back to doctor dashboard</Link>
+          </Button>
+        </div>
+      );
+    }
+    return <DashboardShell>{children}</DashboardShell>;
   }
 
   // Non-patient role: patient-only route হলে স্পষ্ট access denied।
@@ -61,6 +102,21 @@ export function PatientDashboardLayout({ children }: { children: React.ReactNode
         <h1 className="font-display text-headline-md text-on-surface">Patient access only</h1>
         <p className="max-w-md font-sans text-body-md text-on-surface-variant">
           This section is available to patient accounts. Your account role is not a patient.
+        </p>
+        <Button asChild>
+          <Link href="/dashboard">Back to dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  // Doctor-only route-এ non-doctor role এলে access denied।
+  if (isDoctorRoute) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="font-display text-headline-md text-on-surface">Doctor access only</h1>
+        <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+          This section is available to doctor accounts. Your account role is not a doctor.
         </p>
         <Button asChild>
           <Link href="/dashboard">Back to dashboard</Link>

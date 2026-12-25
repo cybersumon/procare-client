@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  addDays,
+  addMonths,
+  buildMonthGrid,
+  dhakaToday,
+  endOfMonth,
+  formatDuration,
+  getSlotStateLabel,
+  minutesToTime,
+  nextDoctorStatus,
+  startOfMonth,
+  startOfWeek,
+  timeToMinutes,
+} from "@/lib/doctor";
+
+describe("doctor date helpers", () => {
+  it("adds and subtracts days across month boundaries", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+  });
+
+  it("computes Monday-based week start", () => {
+    // 2026-12-23 is a Wednesday.
+    expect(startOfWeek("2026-12-23")).toBe("2026-12-21");
+    // Sunday belongs to the week starting the previous Monday.
+    expect(startOfWeek("2026-12-27")).toBe("2026-12-21");
+  });
+
+  it("computes month boundaries and navigation", () => {
+    expect(startOfMonth("2026-12-23")).toBe("2026-12-01");
+    expect(endOfMonth("2026-12-23")).toBe("2026-12-31");
+    expect(endOfMonth("2028-02-10")).toBe("2028-02-29");
+    expect(addMonths("2026-12-23", 1)).toBe("2027-01-01");
+    expect(addMonths("2026-01-15", -1)).toBe("2025-12-01");
+  });
+
+  it("builds a 42-day month grid starting on Monday", () => {
+    const grid = buildMonthGrid("2026-12-23");
+    expect(grid).toHaveLength(42);
+    expect(grid[0]).toBe("2026-11-30");
+    expect(grid[41]).toBe("2027-01-10");
+  });
+
+  it("returns a Dhaka local date in YYYY-MM-DD format", () => {
+    expect(dhakaToday()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("doctor slot helpers", () => {
+  it("converts between HH:mm and minutes", () => {
+    expect(timeToMinutes("18:30")).toBe(1110);
+    expect(minutesToTime(1110)).toBe("18:30");
+    expect(minutesToTime(0)).toBe("00:00");
+  });
+
+  it("formats slot duration", () => {
+    expect(formatDuration("18:00", "18:30")).toBe("30 min");
+    expect(formatDuration("18:00", "19:00")).toBe("1h");
+    expect(formatDuration("18:00", "19:30")).toBe("1h 30m");
+    expect(formatDuration("18:30", "18:00")).toBe("—");
+  });
+
+  it("labels slot states", () => {
+    expect(getSlotStateLabel("available")).toBe("Available");
+    expect(getSlotStateLabel("held")).toBe("Held");
+    expect(getSlotStateLabel("booked")).toBe("Booked");
+  });
+});
+
+describe("nextDoctorStatus", () => {
+  it("allows only Confirmed → In-Progress → Completed", () => {
+    expect(nextDoctorStatus("confirmed")).toEqual({
+      status: "in_progress",
+      label: "Start Consultation",
+    });
+    expect(nextDoctorStatus("in_progress")).toEqual({
+      status: "completed",
+      label: "Mark as Completed",
+    });
+    expect(nextDoctorStatus("pending")).toBeNull();
+    expect(nextDoctorStatus("completed")).toBeNull();
+    expect(nextDoctorStatus("cancelled")).toBeNull();
+  });
+});

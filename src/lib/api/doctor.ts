@@ -1,0 +1,216 @@
+import { API_BASE_URL, ApiError, api } from "@/lib/api/client";
+import { getAccessToken } from "@/lib/auth/token";
+import type { ApiPaginated, ApiSuccess, Appointment } from "@/lib/api/types";
+import type { PatientMedicalProfile } from "@/lib/api/users";
+
+/** Slot state — backend শুধু available slot edit/delete করতে দেয়। */
+export type DoctorSlotState = "available" | "held" | "booked";
+
+/** GET /api/slots/me — schedule document-এর ভেতরের slot। */
+export interface DoctorSlot {
+  slotId: string;
+  start: string;
+  end: string;
+  startAt: string;
+  endAt: string;
+  fee: number;
+  mode: "online" | "in_person";
+  state: DoctorSlotState;
+  holdOwner: string | null;
+  facilityId: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** GET /api/slots/me — এক দিনের schedule (slots array সহ)। */
+export interface DoctorSchedule {
+  id: string;
+  doctorId: string;
+  doctorName?: string;
+  clinic?: string;
+  localDate: string;
+  slots: DoctorSlot[];
+}
+
+/** GET /api/analytics/operator — verified doctor-এর নিজের analytics। */
+export interface DoctorAnalytics {
+  totalAppointments: number;
+  revenue: number;
+  currency: string;
+  paidAppointmentCount: number;
+  monthly: Array<{
+    month: string;
+    total: number;
+    pending: number;
+    confirmed: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+  }>;
+  averageRating: number | null;
+  reviewCount: number;
+}
+
+/** GET /api/doctors/me/application — নিজের doctor application/verification record। */
+export interface DoctorApplication {
+  id: string;
+  userId: string;
+  reviewedBy: string | null;
+  name?: string;
+  specialty?: string;
+  clinic?: string;
+  city?: string;
+  qualifications?: string;
+  consultationFee?: number;
+  avatarUrl?: string | null;
+  verificationStatus?: "pending" | "approved" | "rejected";
+  verifiedBadge?: boolean;
+  rejectionReason?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** GET /api/consultations/patients/:patientId/history item। */
+export interface DoctorPatientHistoryItem {
+  consultationId: string;
+  appointmentId: string;
+  date: string;
+  doctorName: string;
+  clinic: string;
+  mode: "online" | "in_person";
+  symptoms: string[];
+  notes: string;
+  prescriptions: Array<{ name: string; instructions: string }>;
+}
+
+export interface DoctorPatientHistoryResponse {
+  success: true;
+  medicalProfile: PatientMedicalProfile | null;
+  data: DoctorPatientHistoryItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+/** PUT /api/consultations/appointments/:id body — backend consultationInputSchema। */
+export interface ConsultationInput {
+  symptoms: string[];
+  notes: string;
+  prescriptions: Array<{ name: string; instructions: string }>;
+}
+
+/** POST /api/consultations/appointments/:id/meeting/start response। */
+export interface DoctorMeetingAccess {
+  roomUrl: string;
+  token: string;
+  expiresAt: string;
+}
+
+export interface CreateSlotInput {
+  localDate: string;
+  start: string;
+  end: string;
+  fee?: number;
+  mode: "online" | "in_person";
+}
+
+export interface UpdateSlotInput {
+  localDate?: string;
+  start?: string;
+  end?: string;
+  fee?: number;
+  mode?: "online" | "in_person";
+}
+
+export const doctorApi = {
+  /** GET /api/appointments/doctor/queue — assigned doctor-এর appointments (startAt asc)। */
+  queue: (query: { page?: number; limit?: number; status?: string } = {}) =>
+    api.get<ApiPaginated<Appointment>>("/api/appointments/doctor/queue", { query: { ...query } }),
+
+  /** PATCH /api/appointments/:id/status — শুধু Confirmed → In-Progress → Completed। */
+  updateAppointmentStatus: (
+    id: string,
+    body: { status: "in_progress" | "completed"; attendance?: "present" | "absent" },
+  ) =>
+    api.patch<{ success: true; status: string; attendance?: string }>(
+      `/api/appointments/${encodeURIComponent(id)}/status`,
+      body,
+    ),
+
+  /** GET /api/slots/me — নিজের schedule ও slot (date বা range)। */
+  slots: (query: { localDate?: string; from?: string; to?: string } = {}) =>
+    api.get<ApiSuccess<DoctorSchedule[]>>("/api/slots/me", { query: { ...query } }),
+
+  createSlot: (body: CreateSlotInput) =>
+    api.post<ApiSuccess<DoctorSlot & { doctorId: string; localDate: string }>>("/api/slots", body),
+
+  updateSlot: (slotId: string, body: UpdateSlotInput) =>
+    api.patch<ApiSuccess<DoctorSlot>>(`/api/slots/${encodeURIComponent(slotId)}`, body),
+
+  deleteSlot: (slotId: string) =>
+    api.delete<{ success: true; slotId: string }>(`/api/slots/${encodeURIComponent(slotId)}`),
+
+  /** GET /api/analytics/operator — verified doctor profile না থাকলে 403। */
+  analytics: () => api.get<ApiSuccess<DoctorAnalytics>>("/api/analytics/operator"),
+
+  /** GET /api/doctors/me/application — record না থাকলে 404। */
+  application: () => api.get<ApiSuccess<DoctorApplication>>("/api/doctors/me/application"),
+
+  /** GET /api/consultations/appointments/:id — in_progress/completed ছাড়া 409। */
+  consultation: (appointmentId: string) =>
+    api.get<ApiSuccess<{ id: string; appointmentId: string } & ConsultationInput & {
+      createdAt: string;
+      updatedAt: string;
+    }>>(`/api/consultations/appointments/${encodeURIComponent(appointmentId)}`),
+
+  /** PUT /api/consultations/appointments/:id — শুধু in_progress অবস্থায়। */
+  saveConsultation: (appointmentId: string, body: ConsultationInput) =>
+    api.put<ApiSuccess<{ id: string; appointmentId: string } & ConsultationInput & {
+      createdAt: string;
+      updatedAt: string;
+    }>>(`/api/consultations/appointments/${encodeURIComponent(appointmentId)}`, body),
+
+  /** POST /api/consultations/appointments/:id/meeting/start — server-issued room/token। */
+  startMeeting: (appointmentId: string) =>
+    api.post<ApiSuccess<DoctorMeetingAccess>>(
+      `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/meeting/start`,
+    ),
+
+  /** GET /api/consultations/patients/:patientId/history — active assigned appointment লাগে। */
+  patientHistory: (
+    patientId: string,
+    appointmentId: string,
+    query: { page?: number; limit?: number } = {},
+  ) =>
+    api.get<DoctorPatientHistoryResponse>(
+      `/api/consultations/patients/${encodeURIComponent(patientId)}/history`,
+      { query: { appointmentId, ...query } },
+    ),
+
+  /** Clinical note (text/plain) — Bearer JWT দরকার, তাই fetch করে Blob। */
+  downloadNotes: async (appointmentId: string): Promise<Blob> => {
+    const send = async (retryOn401: boolean): Promise<Blob> => {
+      const headers = new Headers();
+      const token = await getAccessToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const response = await fetch(
+        `${API_BASE_URL}/api/consultations/appointments/${encodeURIComponent(appointmentId)}/notes`,
+        { method: "GET", headers, credentials: "include" },
+      );
+      if (response.status === 401 && retryOn401) return send(false);
+      if (!response.ok) {
+        let message = "";
+        try {
+          const body = (await response.json()) as { message?: unknown };
+          if (typeof body.message === "string") message = body.message;
+        } catch {
+          // text/plain error body parse না হলে generic message।
+        }
+        throw new ApiError(response.status, message);
+      }
+      return response.blob();
+    };
+    return send(true);
+  },
+};

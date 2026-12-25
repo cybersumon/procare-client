@@ -56,6 +56,14 @@ function NonPatientOverview({ role, name }: { role: "doctor" | "operator" | "adm
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm text-slate-700">
+          {role === "doctor" ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
+              <span>Doctor overview, appointments, calendar, availability and consultations</span>
+              <Button asChild size="sm">
+                <Link href="/dashboard/doctor">Open doctor dashboard</Link>
+              </Button>
+            </div>
+          ) : null}
           {role === "operator" ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
               <span>Facility dashboard, change requests and analytics</span>
