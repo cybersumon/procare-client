@@ -151,3 +151,55 @@ export function formatDuration(start: string, end: string): string {
   const rest = minutes % 60;
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
 }
+
+/** Doctor patient directory-র authorized summary (শুধু assigned appointment থেকে)। */
+export interface DoctorPatientSummary {
+  patientId: string;
+  visitCount: number;
+  lastVisitDate: string;
+  lastReference: string;
+  primaryFacility: string;
+  activeAppointmentId: string | null;
+  activeAppointmentStatus: string | null;
+}
+
+/** Appointment queue থেকে authorized patient summary তৈরি — শুধু নিজের assigned appointments। */
+export function summarizeDoctorPatients(
+  appointments: Array<{
+    id: string;
+    patientId: string;
+    localDate: string;
+    bookingReference: string;
+    clinic: string;
+    status: string;
+  }>,
+): DoctorPatientSummary[] {
+  const map = new Map<string, DoctorPatientSummary>();
+  for (const appointment of appointments) {
+    const existing = map.get(appointment.patientId);
+    const isActive = ["confirmed", "in_progress"].includes(appointment.status);
+    if (!existing) {
+      map.set(appointment.patientId, {
+        patientId: appointment.patientId,
+        visitCount: 1,
+        lastVisitDate: appointment.localDate,
+        lastReference: appointment.bookingReference,
+        primaryFacility: appointment.clinic,
+        activeAppointmentId: isActive ? appointment.id : null,
+        activeAppointmentStatus: isActive ? appointment.status : null,
+      });
+      continue;
+    }
+    existing.visitCount += 1;
+    if (appointment.localDate > existing.lastVisitDate) {
+      existing.lastVisitDate = appointment.localDate;
+      existing.lastReference = appointment.bookingReference;
+      existing.primaryFacility = appointment.clinic;
+    }
+    if (isActive && !existing.activeAppointmentId) {
+      existing.activeAppointmentId = appointment.id;
+      existing.activeAppointmentStatus = appointment.status;
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => b.lastVisitDate.localeCompare(a.lastVisitDate));
+}

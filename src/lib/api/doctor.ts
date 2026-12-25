@@ -62,13 +62,33 @@ export interface DoctorApplication {
   clinic?: string;
   city?: string;
   qualifications?: string;
+  registrationNumber?: string;
+  credentialDocument?: { label: string; reference: string };
   consultationFee?: number;
   avatarUrl?: string | null;
+  bio?: string | null;
+  experienceYears?: number;
+  languages?: string[];
+  conditionsTreated?: string[];
   verificationStatus?: "pending" | "approved" | "rejected";
   verifiedBadge?: boolean;
   rejectionReason?: string | null;
+  reviewedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** PATCH /api/doctors/me/profile — backend doctorProfileUpdateSchema (approved doctors only)। */
+export interface DoctorProfilePatch {
+  clinic?: string;
+  city?: string;
+  qualifications?: string;
+  consultationFee?: number;
+  bio?: string;
+  experienceYears?: number;
+  languages?: string[];
+  conditionsTreated?: string[];
+  avatarUrl?: string;
 }
 
 /** GET /api/consultations/patients/:patientId/history item। */
@@ -156,6 +176,10 @@ export const doctorApi = {
 
   /** GET /api/doctors/me/application — record না থাকলে 404। */
   application: () => api.get<ApiSuccess<DoctorApplication>>("/api/doctors/me/application"),
+
+  /** PATCH /api/doctors/me/profile — শুধু approved doctor; verification field বদলানো যায় না। */
+  updateProfile: (body: DoctorProfilePatch) =>
+    api.patch<ApiSuccess<DoctorApplication>>("/api/doctors/me/profile", body),
 
   /** GET /api/consultations/appointments/:id — in_progress/completed ছাড়া 409। */
   consultation: (appointmentId: string) =>

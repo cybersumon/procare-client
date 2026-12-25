@@ -29,6 +29,10 @@ const DOCTOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/doctor/calendar", title: "Schedule Calendar" },
   { prefix: "/dashboard/doctor/availability", title: "Availability & Time Slots" },
   { prefix: "/dashboard/doctor/consultations", title: "Consultations" },
+  { prefix: "/dashboard/doctor/patients", title: "Patients" },
+  { prefix: "/dashboard/doctor/facilities", title: "Facilities & Chambers" },
+  { prefix: "/dashboard/doctor/profile", title: "Professional Profile" },
+  { prefix: "/dashboard/doctor/settings", title: "Account & Security" },
 ];
 
 function resolveTitle(

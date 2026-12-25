@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
+  Building2,
   CalendarDays,
   CalendarRange,
   ChevronRight,
@@ -15,7 +16,10 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
   Stethoscope,
+  UserRound,
+  Users,
   X,
 } from "lucide-react";
 
@@ -39,6 +43,10 @@ const DOCTOR_NAV: DoctorNavItem[] = [
   { label: "Calendar", href: "/dashboard/doctor/calendar", icon: CalendarRange },
   { label: "Availability", href: "/dashboard/doctor/availability", icon: Clock },
   { label: "Consultations", href: "/dashboard/doctor/consultations", icon: Stethoscope },
+  { label: "Patients", href: "/dashboard/doctor/patients", icon: Users },
+  { label: "Facilities", href: "/dashboard/doctor/facilities", icon: Building2 },
+  { label: "Professional Profile", href: "/dashboard/doctor/profile", icon: UserRound },
+  { label: "Account & Security", href: "/dashboard/doctor/settings", icon: Settings },
 ];
 
 const MOBILE_BOTTOM_NAV: DoctorNavItem[] = [

@@ -12,6 +12,7 @@ import {
   nextDoctorStatus,
   startOfMonth,
   startOfWeek,
+  summarizeDoctorPatients,
   timeToMinutes,
 } from "@/lib/doctor";
 
@@ -82,5 +83,32 @@ describe("nextDoctorStatus", () => {
     expect(nextDoctorStatus("pending")).toBeNull();
     expect(nextDoctorStatus("completed")).toBeNull();
     expect(nextDoctorStatus("cancelled")).toBeNull();
+  });
+});
+
+describe("summarizeDoctorPatients", () => {
+  const base = {
+    patientId: "p1",
+    clinic: "United Hospital",
+  };
+
+  it("groups appointments per patient and keeps the latest visit", () => {
+    const result = summarizeDoctorPatients([
+      { ...base, id: "a1", localDate: "2026-12-01", bookingReference: "APT-1", status: "completed" },
+      { ...base, id: "a2", localDate: "2026-12-20", bookingReference: "APT-2", status: "completed" },
+      { ...base, patientId: "p2", id: "a3", localDate: "2026-12-10", bookingReference: "APT-3", status: "confirmed" },
+    ]);
+    expect(result).toHaveLength(2);
+    expect(result[0].patientId).toBe("p1");
+    expect(result[0].visitCount).toBe(2);
+    expect(result[0].lastVisitDate).toBe("2026-12-20");
+    expect(result[0].lastReference).toBe("APT-2");
+    expect(result[0].activeAppointmentId).toBeNull();
+    expect(result[1].activeAppointmentId).toBe("a3");
+    expect(result[1].activeAppointmentStatus).toBe("confirmed");
+  });
+
+  it("returns an empty list for no appointments", () => {
+    expect(summarizeDoctorPatients([])).toEqual([]);
   });
 });
