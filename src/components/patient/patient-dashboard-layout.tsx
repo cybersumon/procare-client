@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { DoctorDashboardShell } from "@/components/doctor/doctor-dashboard-shell";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { OperatorDashboardShell } from "@/components/operator/operator-dashboard-shell";
 import { PatientDashboardShell } from "@/components/patient/patient-dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/session";
@@ -39,6 +40,13 @@ const DOCTOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/doctor/settings", title: "Account & Security" },
 ];
 
+/** Operator route → পেজের শিরোনাম। */
+const OPERATOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/dashboard/operator/facilities", title: "My Facilities" },
+  { prefix: "/dashboard/operator/doctors", title: "Affiliated Doctors" },
+  { prefix: "/dashboard/operator/departments", title: "Departments" },
+];
+
 function resolveTitle(
   pathname: string,
   routes: Array<{ prefix: string; title: string }> = PATIENT_ROUTE_TITLES,
@@ -71,9 +79,37 @@ export function PatientDashboardLayout({ children }: { children: React.ReactNode
   }
 
   const isDoctorRoute = pathname.startsWith("/dashboard/doctor");
+  const isOperatorRoute = pathname.startsWith("/dashboard/operator");
 
   if (user.role === "user") {
     return <PatientDashboardShell title={resolveTitle(pathname)}>{children}</PatientDashboardShell>;
+  }
+
+  if (user.role === "operator") {
+    if (isOperatorRoute) {
+      return (
+        <OperatorDashboardShell title={resolveTitle(pathname, OPERATOR_ROUTE_TITLES)}>
+          {children}
+        </OperatorDashboardShell>
+      );
+    }
+    // Operator role patient/doctor-only route-এ গেলে access denied।
+    const isPatientRoute = PATIENT_ROUTE_TITLES.some((entry) => pathname.startsWith(entry.prefix));
+    if (isPatientRoute || isDoctorRoute) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+          <h1 className="font-display text-headline-md text-on-surface">Operator access only</h1>
+          <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+            This section is available to patient or doctor accounts. Your account role is a facility
+            operator.
+          </p>
+          <Button asChild>
+            <Link href="/dashboard/operator">Back to operator dashboard</Link>
+          </Button>
+        </div>
+      );
+    }
+    return <DashboardShell>{children}</DashboardShell>;
   }
 
   if (user.role === "doctor") {
@@ -125,6 +161,22 @@ export function PatientDashboardLayout({ children }: { children: React.ReactNode
         <h1 className="font-display text-headline-md text-on-surface">Doctor access only</h1>
         <p className="max-w-md font-sans text-body-md text-on-surface-variant">
           This section is available to doctor accounts. Your account role is not a doctor.
+        </p>
+        <Button asChild>
+          <Link href="/dashboard">Back to dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  // Operator-only route-এ non-operator role এলে access denied।
+  if (isOperatorRoute) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="font-display text-headline-md text-on-surface">Operator access only</h1>
+        <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+          This section is available to facility operator accounts. Your account role is not an
+          operator.
         </p>
         <Button asChild>
           <Link href="/dashboard">Back to dashboard</Link>
