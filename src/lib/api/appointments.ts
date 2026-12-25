@@ -65,6 +65,8 @@ export const appointmentsApi = {
   get: (id: string) => api.get<ApiSuccess<Appointment>>(`/api/appointments/${id}`),
   cancel: (id: string, reason?: string) =>
     api.patch<ApiSuccess<Appointment>>(`/api/appointments/${id}/cancel`, { reason }),
+  reschedule: (id: string, slotId: string) =>
+    api.patch<ApiSuccess<Appointment>>(`/api/appointments/${id}/reschedule`, { slotId }),
 };
 
 export const paymentsApi = {

@@ -104,6 +104,11 @@ export interface Appointment {
   status: "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
   attendance?: string;
   holdExpiresAt?: string | null;
+  /** Backend appointment document-এ থাকা অতিরিক্ত field (serializeAppointment rest spread করে)। */
+  reason?: string;
+  rescheduleCount?: number;
+  cancellationReason?: string | null;
+  cancelledAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

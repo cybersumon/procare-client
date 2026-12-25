@@ -1,5 +1,5 @@
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { PatientDashboardLayout } from "@/components/patient/patient-dashboard-layout";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return <PatientDashboardLayout>{children}</PatientDashboardLayout>;
 }

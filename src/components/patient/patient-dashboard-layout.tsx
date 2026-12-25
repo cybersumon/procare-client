@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { PatientDashboardShell } from "@/components/patient/patient-dashboard-shell";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth/session";
+
+/** Patient route → পেজের শিরোনাম (breadcrumb ও mobile header-এর জন্য)। */
+const PATIENT_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/dashboard/appointments", title: "My Appointments" },
+  { prefix: "/dashboard/consultations", title: "My Consultations" },
+  { prefix: "/dashboard/payments", title: "Payments & Receipts" },
+];
+
+function resolveTitle(pathname: string): string {
+  const match = PATIENT_ROUTE_TITLES.find((entry) => pathname.startsWith(entry.prefix));
+  return match?.title ?? "Overview";
+}
+
+/**
+ * Dashboard layout dispatcher:
+ * - role "user" → Stitch patient portal shell (sidebar, header, mobile nav)।
+ * - অন্যান্য role → আগের DashboardShell অপরিবর্তিত।
+ * - patient route-এ non-patient role এলে access denied দেখাই (backend-ও 403 দেয়)।
+ */
+export function PatientDashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-body-sm text-secondary-text" role="status">
+        Checking your session…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <DashboardShell>{children}</DashboardShell>;
+  }
+
+  if (user.role === "user") {
+    return <PatientDashboardShell title={resolveTitle(pathname)}>{children}</PatientDashboardShell>;
+  }
+
+  // Non-patient role: patient-only route হলে স্পষ্ট access denied।
+  const isPatientRoute = PATIENT_ROUTE_TITLES.some((entry) => pathname.startsWith(entry.prefix));
+  if (isPatientRoute) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="font-display text-headline-md text-on-surface">Patient access only</h1>
+        <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+          This section is available to patient accounts. Your account role is not a patient.
+        </p>
+        <Button asChild>
+          <Link href="/dashboard">Back to dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return <DashboardShell>{children}</DashboardShell>;
+}
