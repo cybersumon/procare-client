@@ -14,6 +14,14 @@ export interface AdminDoctorApplication {
   avatarUrl?: string | null;
   verificationStatus: "pending" | "approved" | "rejected";
   verifiedBadge: boolean;
+  /** Backend rest-spread করে; optional কারণ পুরোনো record-এ নাও থাকতে পারে। */
+  registrationNumber?: string;
+  bio?: string | null;
+  experienceYears?: number;
+  languages?: string[];
+  conditionsTreated?: string[];
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +51,23 @@ export const adminDoctorsApi = {
     api.get<ApiPaginated<AdminDoctorApplication>>("/api/admin/doctor-applications", {
       query: { ...query },
     }),
+  get: (doctorId: string) =>
+    api.get<ApiSuccess<AdminDoctorApplication>>(
+      `/api/admin/doctor-applications/${encodeURIComponent(doctorId)}`,
+    ),
+  review: (
+    doctorId: string,
+    body: { action: "approve" | "reject"; rejectionReason?: string },
+  ) =>
+    api.patch<{ success: true; verificationStatus: string; verifiedBadge: boolean }>(
+      `/api/admin/doctor-applications/${encodeURIComponent(doctorId)}/review`,
+      body,
+    ),
+  setBadge: (doctorId: string, verifiedBadge: boolean) =>
+    api.patch<{ success: true; verifiedBadge: boolean }>(
+      `/api/admin/doctors/${encodeURIComponent(doctorId)}/badge`,
+      { verifiedBadge },
+    ),
   uploadAvatar: (doctorId: string, file: File) =>
     apiUploadImage<ApiSuccess<{ id: string; avatarUrl: string }>>(
       `/api/admin/doctors/${doctorId}/avatar`,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { AdminDashboardShell } from "@/components/admin/admin-dashboard-shell";
 import { DoctorDashboardShell } from "@/components/doctor/doctor-dashboard-shell";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { OperatorDashboardShell } from "@/components/operator/operator-dashboard-shell";
@@ -54,6 +55,18 @@ const OPERATOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/operator/settings", title: "Profile & Settings" },
 ];
 
+/** Admin route → পেজের শিরোনাম (specific prefix আগে রাখি)। */
+const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/dashboard/admin/patients", title: "Patient Management" },
+  { prefix: "/dashboard/admin/doctors/verification", title: "Doctor Approval Center" },
+  { prefix: "/dashboard/admin/doctors", title: "Doctor Management" },
+  { prefix: "/dashboard/admin/operators", title: "Facility Operator Management" },
+  { prefix: "/dashboard/admin/facilities/new", title: "Create Facility" },
+  { prefix: "/dashboard/admin/facilities", title: "Healthcare Facilities" },
+  { prefix: "/dashboard/admin/departments", title: "Departments & Specialties" },
+  { prefix: "/dashboard/admin/change-requests", title: "Facility Change Requests" },
+];
+
 function resolveTitle(
   pathname: string,
   routes: Array<{ prefix: string; title: string }> = PATIENT_ROUTE_TITLES,
@@ -87,6 +100,34 @@ export function PatientDashboardLayout({ children }: { children: React.ReactNode
 
   const isDoctorRoute = pathname.startsWith("/dashboard/doctor");
   const isOperatorRoute = pathname.startsWith("/dashboard/operator");
+  const isAdminRoute = pathname.startsWith("/dashboard/admin");
+
+  if (user.role === "admin") {
+    if (isAdminRoute) {
+      return (
+        <AdminDashboardShell title={resolveTitle(pathname, ADMIN_ROUTE_TITLES)}>
+          {children}
+        </AdminDashboardShell>
+      );
+    }
+    // Admin role patient/doctor/operator-only route-এ গেলে access denied।
+    const isPatientRoute = PATIENT_ROUTE_TITLES.some((entry) => pathname.startsWith(entry.prefix));
+    if (isPatientRoute || isDoctorRoute || isOperatorRoute) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+          <h1 className="font-display text-headline-md text-on-surface">Admin access only</h1>
+          <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+            This section is available to patient, doctor or operator accounts. Your account role is
+            a platform administrator.
+          </p>
+          <Button asChild>
+            <Link href="/dashboard/admin">Back to admin dashboard</Link>
+          </Button>
+        </div>
+      );
+    }
+    return <DashboardShell>{children}</DashboardShell>;
+  }
 
   if (user.role === "user") {
     return <PatientDashboardShell title={resolveTitle(pathname)}>{children}</PatientDashboardShell>;
@@ -184,6 +225,22 @@ export function PatientDashboardLayout({ children }: { children: React.ReactNode
         <p className="max-w-md font-sans text-body-md text-on-surface-variant">
           This section is available to facility operator accounts. Your account role is not an
           operator.
+        </p>
+        <Button asChild>
+          <Link href="/dashboard">Back to dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  // Admin-only route-এ non-admin role এলে access denied।
+  if (isAdminRoute) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="font-display text-headline-md text-on-surface">Admin access only</h1>
+        <p className="max-w-md font-sans text-body-md text-on-surface-variant">
+          This section is available to platform administrator accounts. Your account role is not an
+          admin.
         </p>
         <Button asChild>
           <Link href="/dashboard">Back to dashboard</Link>

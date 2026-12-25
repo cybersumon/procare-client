@@ -1,0 +1,126 @@
+import { api } from "@/lib/api/client";
+import type { ApiPaginated, ApiSuccess, UserRole } from "@/lib/api/types";
+
+/** GET /api/admin/users item — backend publicFields projection (কোনো secret নেই)। */
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  accountStatus?: "active" | "suspended";
+  emailVerified?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AdminUserQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: UserRole;
+  status?: "active" | "suspended";
+}
+
+/** GET /api/admin/analytics — server aggregate (fabricated নয়)। */
+export interface AdminAnalytics {
+  revenue: number;
+  currency: string;
+  paidAppointmentCount: number;
+  totalUsers: number;
+  activeAppointments: number;
+  topSpecialties: Array<{ specialty: string; appointmentCount: number }>;
+}
+
+/** GET /api/admin/departments item। */
+export interface AdminDepartment {
+  id: string;
+  specialty: string;
+  conditionKeywords: string[];
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminDepartmentQuery {
+  page?: number;
+  limit?: number;
+  active?: "true" | "false";
+}
+
+/** GET /api/admin/appointments item — clinical field নেই (backend allowlist)। */
+export interface AdminAppointment {
+  id: string;
+  bookingReference: string;
+  patientId: string;
+  doctorId: string;
+  doctorUserId: string;
+  slotId: string;
+  facilityId?: string | null;
+  localDate: string;
+  start: string;
+  end: string;
+  startAt: string;
+  endAt: string;
+  doctorName: string;
+  clinic: string;
+  fee: number;
+  mode: "online" | "in_person";
+  status: "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
+  attendance?: string | null;
+  holdExpiresAt?: string | null;
+  cancelledAt?: string | null;
+  createdAt: string;
+}
+
+/** GET /api/admin/transactions item — gateway verification metadata। */
+export interface AdminTransaction {
+  id: string;
+  appointmentId?: string;
+  patientId?: string;
+  doctorId?: string;
+  facilityId?: string;
+  bookingReference?: string;
+  tranId?: string;
+  amount?: number;
+  currency?: string;
+  paymentStatus?: string;
+  gatewayStatus?: string;
+  reconciliationRequired?: boolean;
+  reconciliationNote?: string | null;
+  validatedAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export const adminUsersApi = {
+  list: (query: AdminUserQuery = {}) =>
+    api.get<ApiPaginated<AdminUser>>("/api/admin/users", { query: { ...query } }),
+  get: (id: string) => api.get<ApiSuccess<AdminUser>>(`/api/admin/users/${id}`),
+  setStatus: (id: string, status: "active" | "suspended") =>
+    api.patch<{ success: true; status: string }>(`/api/admin/users/${id}/status`, { status }),
+};
+
+export const adminAnalyticsApi = {
+  get: () => api.get<ApiSuccess<AdminAnalytics>>("/api/admin/analytics"),
+};
+
+export const adminDepartmentsApi = {
+  list: (query: AdminDepartmentQuery = {}) =>
+    api.get<ApiPaginated<AdminDepartment>>("/api/admin/departments", { query: { ...query } }),
+  create: (body: { specialty: string; conditionKeywords?: string[]; active?: boolean }) =>
+    api.post<ApiSuccess<AdminDepartment>>("/api/admin/departments", body),
+  update: (
+    id: string,
+    body: { specialty?: string; conditionKeywords?: string[]; active?: boolean },
+  ) => api.patch<ApiSuccess<AdminDepartment>>(`/api/admin/departments/${id}`, body),
+};
+
+export const adminAppointmentsApi = {
+  list: (query: { page?: number; limit?: number; status?: string } = {}) =>
+    api.get<ApiPaginated<AdminAppointment>>("/api/admin/appointments", { query: { ...query } }),
+};
+
+export const adminTransactionsApi = {
+  list: (query: { page?: number; limit?: number; status?: string } = {}) =>
+    api.get<ApiPaginated<AdminTransaction>>("/api/admin/transactions", { query: { ...query } }),
+};

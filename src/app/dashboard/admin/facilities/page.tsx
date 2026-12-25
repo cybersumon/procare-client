@@ -1,223 +1,361 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
+import { Building2, Plus, Search } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PatientStatusPill } from "@/components/patient/patient-ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { adminFacilitiesApi } from "@/lib/api/facilities";
+import type { Facility } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/session";
+import { facilityTypeLabel } from "@/lib/admin";
+import { isOptimizableImage } from "@/lib/media";
+
+type TypeFilter = "all" | "hospital" | "clinic" | "diagnostic_center";
+type StatusFilter = "all" | "active" | "suspended";
+
+const TYPE_FILTERS: Array<{ key: TypeFilter; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "hospital", label: "Hospitals" },
+  { key: "clinic", label: "Clinics" },
+  { key: "diagnostic_center", label: "Diagnostic Centers" },
+];
+
+const STATUS_FILTERS: Array<{ key: StatusFilter; label: string }> = [
+  { key: "all", label: "All Status" },
+  { key: "active", label: "Active" },
+  { key: "suspended", label: "Suspended" },
+];
 
 export default function AdminFacilitiesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [newFacility, setNewFacility] = useState({
-    name: "",
-    type: "clinic",
-    address: "",
-    city: "",
-  });
-  const [statusTarget, setStatusTarget] = useState<{ id: string; name: string; next: "active" | "suspended" } | null>(null);
+  const [type, setType] = useState<TypeFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [page, setPage] = useState(1);
+  const [statusTarget, setStatusTarget] = useState<{
+    facility: Facility;
+    next: "active" | "suspended";
+  } | null>(null);
 
   const query = {
-    limit: 20,
-    search: search.trim() || undefined,
-    status: statusFilter === "all" ? undefined : statusFilter,
+    page,
+    limit: 10,
+    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(type === "all" ? {} : { type }),
+    ...(status === "all" ? {} : { status }),
   };
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const facilitiesQuery = useQuery({
     queryKey: ["admin-facilities", query],
     queryFn: () => adminFacilitiesApi.list(query),
     enabled: user?.role === "admin",
   });
 
-  const createMutation = useMutation({
-    mutationFn: () =>
-      adminFacilitiesApi.create({
-        name: newFacility.name.trim(),
-        type: newFacility.type,
-        address: newFacility.address.trim(),
-        city: newFacility.city.trim(),
-        departmentIds: [],
-      }),
-    onSuccess: () => {
-      toast.success("Facility created.");
-      setNewFacility({ name: "", type: "clinic", address: "", city: "" });
-      void queryClient.invalidateQueries({ queryKey: ["admin-facilities"] });
-    },
-    onError: (err) => toast.error(getApiErrorMessage(err)),
-  });
-
   const statusMutation = useMutation({
-    mutationFn: (target: { id: string; next: "active" | "suspended" }) =>
-      adminFacilitiesApi.setStatus(target.id, target.next),
+    mutationFn: (target: { facility: Facility; next: "active" | "suspended" }) =>
+      adminFacilitiesApi.setStatus(target.facility.id, target.next),
     onSuccess: () => {
       toast.success("Facility status updated.");
       setStatusTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["admin-facilities"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-count"] });
     },
-    onError: (err) => toast.error(getApiErrorMessage(err)),
+    onError: (error) => {
+      setStatusTarget(null);
+      toast.error(getApiErrorMessage(error));
+    },
   });
 
   if (user && user.role !== "admin") {
     return <ErrorState message="This page is available to administrators only." />;
   }
 
-  const canCreate =
-    newFacility.name.trim().length >= 2 &&
-    newFacility.address.trim().length >= 5 &&
-    newFacility.city.trim().length >= 2;
+  const facilities = facilitiesQuery.data?.data ?? [];
+  const total = facilitiesQuery.data?.total ?? 0;
+  const limit = facilitiesQuery.data?.limit ?? 10;
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Facility management</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Create facilities, manage status, and open a facility to manage operators, doctors and change requests.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-headline-lg-mobile text-on-surface lg:text-headline-lg">
+            Healthcare Facilities
+          </h1>
+          <p className="font-sans text-body-md text-on-surface-variant">
+            {facilitiesQuery.isLoading
+              ? "Loading facilities…"
+              : facilitiesQuery.isError
+                ? "Facilities unavailable"
+                : `${total} registered facilit${total === 1 ? "y" : "ies"}`}
+          </p>
+        </div>
+        <Link
+          href="/dashboard/admin/facilities/new"
+          className="inline-flex items-center gap-1.5 rounded-full bg-deep-teal px-5 py-2.5 font-sans text-label-lg text-on-primary transition-colors hover:bg-primary"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add Facility
+        </Link>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Create facility</CardTitle>
-          <CardDescription>New facilities start as active.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-5">
-          <FormField id="new-name" label="Name" required>
-            <Input
-              id="new-name"
-              value={newFacility.name}
-              onChange={(event) => setNewFacility((f) => ({ ...f, name: event.target.value }))}
-            />
-          </FormField>
-          <FormField id="new-type" label="Type" required>
-            <Select
-              value={newFacility.type}
-              onValueChange={(value) => setNewFacility((f) => ({ ...f, type: value }))}
-            >
-              <SelectTrigger id="new-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="clinic">Clinic</SelectItem>
-                <SelectItem value="hospital">Hospital</SelectItem>
-                <SelectItem value="diagnostic_center">Diagnostic Center</SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField id="new-address" label="Address" required>
-            <Input
-              id="new-address"
-              value={newFacility.address}
-              onChange={(event) => setNewFacility((f) => ({ ...f, address: event.target.value }))}
-            />
-          </FormField>
-          <FormField id="new-city" label="City" required>
-            <Input
-              id="new-city"
-              value={newFacility.city}
-              onChange={(event) => setNewFacility((f) => ({ ...f, city: event.target.value }))}
-            />
-          </FormField>
-          <div className="flex items-end">
-            <Button
-              className="w-full"
-              disabled={!canCreate || createMutation.isPending}
-              onClick={() => createMutation.mutate()}
-            >
-              {createMutation.isPending ? "Creating…" : "Create"}
-            </Button>
+      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-4">
+        <div className="flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Filter by facility type">
+          {TYPE_FILTERS.map((item) => {
+            const active = type === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setType(item.key);
+                  setPage(1);
+                }}
+                className={`shrink-0 rounded-full px-4 py-1.5 font-sans text-label-md transition-colors ${
+                  active
+                    ? "bg-deep-teal text-on-primary"
+                    : "text-on-surface-variant hover:bg-surface-container"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Filter by facility status">
+            {STATUS_FILTERS.map((item) => {
+              const active = status === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setStatus(item.key);
+                    setPage(1);
+                  }}
+                  className={`shrink-0 rounded-full border px-3 py-1 font-sans text-label-md transition-colors ${
+                    active
+                      ? "border-deep-teal bg-soft-mint text-deep-teal"
+                      : "border-outline text-on-surface-variant hover:bg-surface-container"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="grid gap-4 p-4 md:grid-cols-3">
-          <FormField id="admin-facility-search" label="Search by name">
-            <Input
-              id="admin-facility-search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Facility name"
+          <label className="relative w-full lg:w-72">
+            <span className="sr-only">Search facilities</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+              aria-hidden="true"
             />
-          </FormField>
-          <FormField id="admin-facility-status" label="Status">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger id="admin-facility-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="suspended">Suspended</SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-        </CardContent>
-      </Card>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search facility name..."
+              className="w-full rounded-full border border-outline bg-background py-1.5 pl-9 pr-4 font-sans text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </label>
+        </div>
+      </section>
 
-      {isLoading ? (
-        <Skeleton className="h-40 w-full" />
-      ) : isError ? (
-        <ErrorState message={getApiErrorMessage(error)} onRetry={() => void refetch()} />
-      ) : !data || data.data.length === 0 ? (
-        <EmptyState title="No facilities found" />
+      {facilitiesQuery.isLoading ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+        </div>
+      ) : facilitiesQuery.isError ? (
+        <ErrorState
+          message={getApiErrorMessage(facilitiesQuery.error)}
+          onRetry={() => void facilitiesQuery.refetch()}
+        />
+      ) : facilities.length === 0 ? (
+        <EmptyState
+          title="No facilities found"
+          description="Try a different search term or filter, or add a new facility."
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>City</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.data.map((facility) => (
-              <TableRow key={facility.id}>
-                <TableCell className="font-medium">{facility.name}</TableCell>
-                <TableCell>{facility.type === "clinic" ? "Clinic" : "Diagnostic Center"}</TableCell>
-                <TableCell>{facility.city}</TableCell>
-                <TableCell>
-                  <StatusBadge status={facility.status} />
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-2">
-                    <Button asChild size="sm" variant="outline">
-                      <Link href={`/dashboard/admin/facilities/${facility.id}`}>Manage</Link>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={facility.status === "active" ? "destructive" : "secondary"}
-                      onClick={() =>
-                        setStatusTarget({
-                          id: facility.id,
-                          name: facility.name,
-                          next: facility.status === "active" ? "suspended" : "active",
-                        })
-                      }
-                    >
-                      {facility.status === "active" ? "Suspend" : "Activate"}
-                    </Button>
+        <>
+          {/* Desktop table */}
+          <section className="hidden overflow-hidden rounded-xl border border-outline bg-surface lg:block">
+            <table className="w-full border-collapse text-left">
+              <thead className="border-b border-outline bg-background">
+                <tr>
+                  <th className="px-5 py-3 font-sans text-label-md text-on-surface-variant">Facility</th>
+                  <th className="px-5 py-3 font-sans text-label-md text-on-surface-variant">Type</th>
+                  <th className="px-5 py-3 font-sans text-label-md text-on-surface-variant">Location</th>
+                  <th className="px-5 py-3 font-sans text-label-md text-on-surface-variant">Status</th>
+                  <th className="px-5 py-3 text-right font-sans text-label-md text-on-surface-variant">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline">
+                {facilities.map((facility) => (
+                  <tr key={facility.id}>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline bg-surface-container">
+                          {isOptimizableImage(facility.imageUrl ?? facility.logoUrl) ? (
+                            <Image
+                              src={(facility.imageUrl ?? facility.logoUrl) as string}
+                              alt={facility.name}
+                              fill
+                              sizes="44px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <Building2 className="h-5 w-5 text-deep-teal" aria-hidden="true" />
+                          )}
+                        </span>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate font-sans text-label-lg text-on-surface">
+                            {facility.name}
+                          </span>
+                          <span className="truncate font-sans text-body-sm text-on-surface-variant">
+                            {facility.phone ?? "No phone"}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 font-sans text-body-sm text-on-surface">
+                      {facilityTypeLabel(facility.type)}
+                    </td>
+                    <td className="px-5 py-4 font-sans text-body-sm text-on-surface">
+                      {facility.city}
+                    </td>
+                    <td className="px-5 py-4">
+                      <PatientStatusPill
+                        label={facility.status === "active" ? "Active" : "Suspended"}
+                        tone={facility.status === "active" ? "success" : "danger"}
+                      />
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Link
+                          href={`/dashboard/admin/facilities/${facility.id}`}
+                          className="whitespace-nowrap rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
+                        >
+                          Manage
+                        </Link>
+                        <Link
+                          href={`/dashboard/admin/facilities/${facility.id}/edit`}
+                          className="whitespace-nowrap rounded-full border border-outline px-4 py-1.5 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStatusTarget({
+                              facility,
+                              next: facility.status === "active" ? "suspended" : "active",
+                            })
+                          }
+                          className={`whitespace-nowrap rounded-full border px-4 py-1.5 font-sans text-label-md transition-colors ${
+                            facility.status === "active"
+                              ? "border-error/40 text-error hover:bg-surface-container"
+                              : "border-outline text-on-surface hover:bg-surface-container"
+                          }`}
+                        >
+                          {facility.status === "active" ? "Suspend" : "Activate"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          {/* Mobile cards */}
+          <div className="flex flex-col gap-3 lg:hidden">
+            {facilities.map((facility) => (
+              <article
+                key={facility.id}
+                className="flex flex-col gap-2 rounded-xl border border-outline bg-surface p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline bg-surface-container">
+                    {isOptimizableImage(facility.imageUrl ?? facility.logoUrl) ? (
+                      <Image
+                        src={(facility.imageUrl ?? facility.logoUrl) as string}
+                        alt={facility.name}
+                        fill
+                        sizes="44px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <Building2 className="h-5 w-5 text-deep-teal" aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate font-sans text-label-lg text-on-surface">
+                      {facility.name}
+                    </span>
+                    <span className="truncate font-sans text-body-sm text-on-surface-variant">
+                      {facilityTypeLabel(facility.type)} • {facility.city}
+                    </span>
                   </div>
-                </TableCell>
-              </TableRow>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <PatientStatusPill
+                    label={facility.status === "active" ? "Active" : "Suspended"}
+                    tone={facility.status === "active" ? "success" : "danger"}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    href={`/dashboard/admin/facilities/${facility.id}`}
+                    className="rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary"
+                  >
+                    Manage
+                  </Link>
+                  <Link
+                    href={`/dashboard/admin/facilities/${facility.id}/edit`}
+                    className="rounded-full border border-outline px-4 py-1.5 font-sans text-label-md text-on-surface"
+                  >
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStatusTarget({
+                        facility,
+                        next: facility.status === "active" ? "suspended" : "active",
+                      })
+                    }
+                    className={`rounded-full border px-4 py-1.5 font-sans text-label-md ${
+                      facility.status === "active"
+                        ? "border-error/40 text-error"
+                        : "border-outline text-on-surface"
+                    }`}
+                  >
+                    {facility.status === "active" ? "Suspend" : "Activate"}
+                  </button>
+                </div>
+              </article>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+
+          <Pagination page={page} limit={limit} total={total} onPageChange={setPage} />
+        </>
       )}
 
       <ConfirmDialog
@@ -228,14 +366,14 @@ export default function AdminFacilitiesPage() {
         title={statusTarget?.next === "suspended" ? "Suspend facility" : "Activate facility"}
         description={
           statusTarget?.next === "suspended"
-            ? `${statusTarget.name} will be suspended and hidden from public discovery.`
-            : `${statusTarget?.name ?? "Facility"} will become active again.`
+            ? `${statusTarget.facility.name} will be suspended and hidden from public discovery.`
+            : `${statusTarget?.facility.name ?? "Facility"} will become active again.`
         }
         confirmLabel={statusTarget?.next === "suspended" ? "Suspend" : "Activate"}
         destructive={statusTarget?.next === "suspended"}
         isPending={statusMutation.isPending}
         onConfirm={() => {
-          if (statusTarget) statusMutation.mutate({ id: statusTarget.id, next: statusTarget.next });
+          if (statusTarget) statusMutation.mutate(statusTarget);
         }}
       />
     </div>

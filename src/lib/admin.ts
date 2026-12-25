@@ -1,0 +1,110 @@
+import type { AdminUser } from "@/lib/api/admin";
+import type { AdminDoctorApplication } from "@/lib/api/doctors";
+
+/** Account status — backend-এ field না থাকলে active ধরা হয় (backend filter-ও তাই করে)। */
+export function resolveAccountStatus(user: Pick<AdminUser, "accountStatus">): "active" | "suspended" {
+  return user.accountStatus === "suspended" ? "suspended" : "active";
+}
+
+/** Suspended account-কে reactivate করা যায়; active account-কে suspend। */
+export function nextAccountStatus(
+  user: Pick<AdminUser, "accountStatus">,
+): "active" | "suspended" {
+  return resolveAccountStatus(user) === "suspended" ? "active" : "suspended";
+}
+
+/**
+ * Admin নিজের account suspend করতে পারবে না (backend-ও 403 দেয়)।
+ * UI-level guard শুধু ভুল ক্লিক কমায় — authorization server-side।
+ */
+export function canToggleAccountStatus(
+  actorId: string | undefined,
+  target: Pick<AdminUser, "id" | "role">,
+): boolean {
+  if (!actorId) return false;
+  if (target.id === actorId) return false;
+  if (target.role === "admin") return false;
+  return true;
+}
+
+/** Doctor verification status → pill tone (account status থেকে আলাদা)। */
+export function verificationTone(
+  status: AdminDoctorApplication["verificationStatus"],
+): "success" | "neutral" | "danger" | "muted" {
+  if (status === "approved") return "success";
+  if (status === "rejected") return "danger";
+  return "muted";
+}
+
+export function verificationLabel(status: AdminDoctorApplication["verificationStatus"]): string {
+  if (status === "approved") return "Verified";
+  if (status === "rejected") return "Rejected";
+  return "Pending";
+}
+
+/** Facility type → পাঠযোগ্য লেবেল। */
+export function facilityTypeLabel(type: string): string {
+  if (type === "hospital") return "Hospital";
+  if (type === "diagnostic_center") return "Diagnostic Center";
+  if (type === "clinic") return "Clinic";
+  return type;
+}
+
+/** Change request-এর proposed field গুলো পাঠযোগ্য লেবেলে রূপান্তর। */
+export function formatChangeFieldLabel(key: string): string {
+  const labels: Record<string, string> = {
+    name: "Facility Name",
+    address: "Address",
+    city: "City",
+    phone: "Phone",
+    email: "Email",
+    website: "Website",
+    description: "Description",
+    logoUrl: "Logo URL",
+    imageUrl: "Image URL",
+  };
+  return labels[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+export interface ChangeDiffRow {
+  key: string;
+  label: string;
+  original: string;
+  proposed: string;
+}
+
+/** Change request-এর original vs proposed diff rows (শুধু server-provided মান)। */
+export function buildChangeDiffRows(
+  proposedChanges: Record<string, string | undefined>,
+  originalValues: Record<string, string | null | undefined>,
+): ChangeDiffRow[] {
+  return Object.keys(proposedChanges ?? {}).map((key) => ({
+    key,
+    label: formatChangeFieldLabel(key),
+    original: originalValues?.[key] ?? "—",
+    proposed: proposedChanges[key] ?? "—",
+  }));
+}
+
+/** Department-ভিত্তিক affiliated doctor count (facility profile doctors থেকে)। */
+export function countDoctorsBySpecialty(
+  departments: Array<{ id: string; specialty: string }>,
+  doctors: Array<{ specialty: string }>,
+): Array<{ id: string; specialty: string; doctorCount: number }> {
+  return departments.map((department) => {
+    const needle = department.specialty.trim().toLowerCase();
+    const doctorCount = doctors.filter((doctor) => {
+      const specialty = doctor.specialty.trim().toLowerCase();
+      return specialty === needle || specialty.includes(needle) || needle.includes(specialty);
+    }).length;
+    return { id: department.id, specialty: department.specialty, doctorCount };
+  });
+}
+
+/** "a, b, c" → ["a","b","c"] (department condition keywords input)। */
+export function parseKeywordList(value: string): string[] {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
