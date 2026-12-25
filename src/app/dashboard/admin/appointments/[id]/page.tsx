@@ -25,12 +25,12 @@ export default function AdminAppointmentDetailsPage() {
   const appointmentId = params.id;
   const { user } = useAuth();
 
-  // Single appointment endpoint নেই — list থেকে resolve করি (limit 50)।
+  // Dedicated admin detail endpoint — paginated list-এর বাইরের record-ও পাওয়া যায়।
   const appointmentsQuery = useQuery({
     queryKey: ["admin-appointment-detail", appointmentId],
     queryFn: async () => {
-      const response = await adminAppointmentsApi.list({ limit: 50 });
-      return response.data.find((item) => item.id === appointmentId) ?? null;
+      const response = await adminAppointmentsApi.get(appointmentId);
+      return response.data;
     },
     enabled: Boolean(appointmentId) && user?.role === "admin",
     retry: false,
@@ -118,7 +118,7 @@ export default function AdminAppointmentDetailsPage() {
         </Link>
         <EmptyState
           title="Appointment not found"
-          description="This appointment is not in the most recent records."
+          description="No appointment exists with this ID."
         />
       </div>
     );

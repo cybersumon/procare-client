@@ -118,7 +118,18 @@ export const adminDepartmentsApi = {
 export const adminAppointmentsApi = {
   list: (query: { page?: number; limit?: number; status?: string } = {}) =>
     api.get<ApiPaginated<AdminAppointment>>("/api/admin/appointments", { query: { ...query } }),
+  get: (id: string) =>
+    api.get<ApiSuccess<AdminAppointment>>(`/api/admin/appointments/${encodeURIComponent(id)}`),
 };
+
+/** Support ticket reply — persisted conversation message। */
+export interface SupportTicketReply {
+  id: string;
+  authorRole: "patient" | "admin";
+  authorName: string;
+  message: string;
+  createdAt: string;
+}
 
 /** GET /api/admin/tickets item — backend serializeAdminSupportTicket shape। */
 export interface AdminSupportTicket {
@@ -129,6 +140,8 @@ export interface AdminSupportTicket {
   subject: string;
   message: string;
   status: "open" | "in_progress" | "resolved" | "closed";
+  patientId?: string | null;
+  replies?: SupportTicketReply[];
   createdAt: string;
   updatedAt: string;
 }
@@ -136,15 +149,43 @@ export interface AdminSupportTicket {
 export const adminTransactionsApi = {
   list: (query: { page?: number; limit?: number; status?: string } = {}) =>
     api.get<ApiPaginated<AdminTransaction>>("/api/admin/transactions", { query: { ...query } }),
+  get: (id: string) =>
+    api.get<ApiSuccess<AdminTransaction>>(`/api/admin/transactions/${encodeURIComponent(id)}`),
 };
 
 export const adminSupportTicketsApi = {
   list: (query: { page?: number; limit?: number; status?: string } = {}) =>
     api.get<ApiPaginated<AdminSupportTicket>>("/api/admin/tickets", { query: { ...query } }),
+  get: (id: string) =>
+    api.get<ApiSuccess<AdminSupportTicket>>(`/api/admin/tickets/${encodeURIComponent(id)}`),
   updateStatus: (id: string, status: AdminSupportTicket["status"]) =>
     api.patch<ApiSuccess<AdminSupportTicket>>(`/api/admin/tickets/${encodeURIComponent(id)}`, {
       status,
     }),
+  reply: (id: string, message: string) =>
+    api.post<ApiSuccess<AdminSupportTicket>>(
+      `/api/admin/tickets/${encodeURIComponent(id)}/replies`,
+      { message },
+    ),
+};
+
+/** POST /api/admin/operators — admin-only operator account creation। */
+export interface CreateOperatorInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface CreatedOperator {
+  id: string;
+  name: string;
+  email: string;
+  role: "operator";
+}
+
+export const adminOperatorsApi = {
+  create: (body: CreateOperatorInput) =>
+    api.post<ApiSuccess<CreatedOperator>>("/api/admin/operators", body),
 };
 
 /** GET /api/admin/homepage — backend serializeHomepageConfig shape। */

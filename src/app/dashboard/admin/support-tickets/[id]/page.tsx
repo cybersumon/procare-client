@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { ArrowLeft, Info, Mail, User } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, Send, User } from "lucide-react";
 
 import { PatientStatusPill } from "@/components/patient/patient-ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -29,17 +29,51 @@ export default function AdminSupportTicketDetailsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [statusTarget, setStatusTarget] = useState<AdminSupportTicket["status"] | null>(null);
+  const [replyMessage, setReplyMessage] = useState("");
+  const [replyError, setReplyError] = useState<string | null>(null);
 
-  // Single ticket endpoint নেই — list থেকে resolve করি (limit 50)।
+  // Dedicated admin detail endpoint — paginated list-এর বাইরের ticket-ও পাওয়া যায়।
   const ticketQuery = useQuery({
     queryKey: ["admin-support-ticket-detail", ticketId],
     queryFn: async () => {
-      const response = await adminSupportTicketsApi.list({ limit: 50 });
-      return response.data.find((item) => item.id === ticketId) ?? null;
+      const response = await adminSupportTicketsApi.get(ticketId);
+      return response.data;
     },
     enabled: Boolean(ticketId) && user?.role === "admin",
     retry: false,
   });
+
+  const replyMutation = useMutation({
+    mutationFn: (message: string) => adminSupportTicketsApi.reply(ticketId, message),
+    onSuccess: () => {
+      toast.success("Reply sent.");
+      setReplyMessage("");
+      setReplyError(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-support-ticket-detail", ticketId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-support-tickets"] });
+    },
+    onError: (error) => {
+      const message = getApiErrorMessage(error);
+      setReplyError(message);
+      toast.error(message);
+    },
+  });
+
+  const handleReplySubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (replyMutation.isPending) return;
+    const trimmed = replyMessage.trim();
+    if (!trimmed) {
+      setReplyError("Reply message cannot be empty.");
+      return;
+    }
+    if (trimmed.length > 2000) {
+      setReplyError("Reply must be 2000 characters or fewer.");
+      return;
+    }
+    setReplyError(null);
+    replyMutation.mutate(trimmed);
+  };
 
   const statusMutation = useMutation({
     mutationFn: (status: AdminSupportTicket["status"]) =>
@@ -101,7 +135,7 @@ export default function AdminSupportTicketDetailsPage() {
         </Link>
         <EmptyState
           title="Ticket not found"
-          description="This support ticket is not in the most recent records."
+          description="No support ticket exists with this ID."
         />
       </div>
     );
@@ -142,13 +176,6 @@ export default function AdminSupportTicketDetailsPage() {
 
           <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-5 lg:p-6">
             <h2 className="font-display text-title-lg text-on-surface">Conversation History</h2>
-            <div className="flex items-start gap-2 rounded-lg border border-outline bg-background px-4 py-3">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
-              <span className="font-sans text-body-sm text-on-surface-variant">
-                Ticket replies and conversation threads are not supported by the current backend.
-                Only the original submission message is stored.
-              </span>
-            </div>
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background px-4 py-3">
                 <span className="font-sans text-label-lg text-on-surface">
@@ -158,13 +185,76 @@ export default function AdminSupportTicketDetailsPage() {
                   {formatDhakaDateTime(ticket.createdAt)}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background px-4 py-3">
-                <span className="font-sans text-label-lg text-on-surface">Last updated</span>
-                <span className="font-sans text-body-sm tabular-nums text-on-surface-variant">
-                  {formatDhakaDateTime(ticket.updatedAt)}
-                </span>
-              </div>
+              {(ticket.replies ?? []).map((reply) => (
+                <article
+                  key={reply.id}
+                  className={`flex flex-col gap-1 rounded-lg border px-4 py-3 ${
+                    reply.authorRole === "admin"
+                      ? "border-mint-accent bg-soft-mint"
+                      : "border-outline bg-background"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-sans text-label-md text-on-surface">
+                      {reply.authorName}
+                      <span className="ml-2 rounded-full border border-outline bg-surface px-2 py-0.5 font-sans text-label-sm text-on-surface-variant">
+                        {reply.authorRole === "admin" ? "Admin" : "Patient"}
+                      </span>
+                    </span>
+                    <span className="font-sans text-body-sm tabular-nums text-on-surface-variant">
+                      {formatDhakaDateTime(reply.createdAt)}
+                    </span>
+                  </div>
+                  <p className="whitespace-pre-wrap break-words font-sans text-body-sm text-on-surface">
+                    {reply.message}
+                  </p>
+                </article>
+              ))}
+              {(ticket.replies ?? []).length === 0 ? (
+                <p className="rounded-lg border border-dashed border-outline bg-background px-4 py-3 font-sans text-body-sm text-on-surface-variant">
+                  No replies yet.
+                </p>
+              ) : null}
             </div>
+
+            {ticket.status === "closed" ? (
+              <p className="rounded-lg border border-outline bg-background px-4 py-3 font-sans text-body-sm text-on-surface-variant">
+                This ticket is closed. Reopen it by changing the status before replying.
+              </p>
+            ) : (
+              <form onSubmit={handleReplySubmit} className="flex flex-col gap-2" noValidate>
+                <label htmlFor="admin-ticket-reply" className="font-sans text-label-md text-on-surface">
+                  Reply to patient
+                </label>
+                <textarea
+                  id="admin-ticket-reply"
+                  rows={4}
+                  value={replyMessage}
+                  onChange={(event) => setReplyMessage(event.target.value)}
+                  maxLength={2000}
+                  placeholder="Write a reply to the patient..."
+                  aria-invalid={Boolean(replyError)}
+                  className="w-full rounded-md border border-outline bg-surface px-3 py-2 font-sans text-body-sm text-foreground placeholder:text-secondary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-error"
+                />
+                {replyError ? (
+                  <p role="alert" className="font-sans text-body-sm text-error">
+                    {replyError}
+                  </p>
+                ) : null}
+                <button
+                  type="submit"
+                  disabled={replyMutation.isPending}
+                  className="inline-flex w-fit items-center gap-2 rounded-full bg-deep-teal px-5 py-2 font-sans text-label-md text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {replyMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {replyMutation.isPending ? "Sending…" : "Send Reply"}
+                </button>
+              </form>
+            )}
           </section>
         </div>
 

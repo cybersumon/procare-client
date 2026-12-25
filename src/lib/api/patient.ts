@@ -117,12 +117,30 @@ export const wishlistApi = {
     ),
 };
 
-/** POST /api/contact/tickets — backend শুধু create সমর্থন করে (patient list/detail/reply নেই)। */
+/** POST /api/contact/tickets — anonymous contact form submission। */
 export interface SupportTicketCreateInput {
   name: string;
   email: string;
   subject: string;
   message: string;
+}
+
+/** GET /api/contact/my-tickets item — patient-facing serializer (ownership server-side)। */
+export interface PatientSupportTicket {
+  id: string;
+  ticketReference: string;
+  subject: string;
+  message: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+  replies: Array<{
+    id: string;
+    authorRole: "patient" | "admin";
+    authorName: string;
+    message: string;
+    createdAt: string;
+  }>;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const supportApi = {
@@ -131,6 +149,22 @@ export const supportApi = {
       "/api/contact/tickets",
       input,
       { auth: false, headers: { "Idempotency-Key": idempotencyKey } },
+    ),
+  /** Authenticated patient-এর নিজের ticket তালিকা। */
+  listMine: () => api.get<ApiSuccess<PatientSupportTicket[]>>("/api/contact/my-tickets"),
+  getMine: (id: string) =>
+    api.get<ApiSuccess<PatientSupportTicket>>(
+      `/api/contact/my-tickets/${encodeURIComponent(id)}`,
+    ),
+  createMine: (input: { subject: string; message: string }) =>
+    api.post<ApiSuccess<{ id: string; ticketReference: string; status: string }>>(
+      "/api/contact/my-tickets",
+      input,
+    ),
+  replyMine: (id: string, message: string) =>
+    api.post<ApiSuccess<PatientSupportTicket>>(
+      `/api/contact/my-tickets/${encodeURIComponent(id)}/replies`,
+      { message },
     ),
 };
 

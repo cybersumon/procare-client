@@ -4,17 +4,28 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Search } from "lucide-react";
+import { Eye, EyeOff, Loader2, Search, UserPlus } from "lucide-react";
 
 import { PatientStatusPill } from "@/components/patient/patient-ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
-import { adminUsersApi, type AdminUser } from "@/lib/api/admin";
+import { adminOperatorsApi, adminUsersApi, type AdminUser } from "@/lib/api/admin";
 import { useAuth } from "@/lib/auth/session";
 import { canToggleAccountStatus, nextAccountStatus, resolveAccountStatus } from "@/lib/admin";
 import { formatDhakaDateTime } from "@/lib/booking";
+import { passwordSchema } from "@/lib/validation/auth";
 
 type StatusFilter = "all" | "active" | "suspended";
 
@@ -31,6 +42,14 @@ export default function AdminOperatorsPage() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "" });
+  const [createErrors, setCreateErrors] = useState<{
+    name?: string;
+    email?: string;
+    password?: string;
+  }>({});
+  const [showPassword, setShowPassword] = useState(false);
 
   const query = {
     page,
@@ -60,6 +79,43 @@ export default function AdminOperatorsPage() {
     },
   });
 
+  const createMutation = useMutation({
+    mutationFn: () =>
+      adminOperatorsApi.create({
+        name: createForm.name.trim(),
+        email: createForm.email.trim(),
+        password: createForm.password,
+      }),
+    onSuccess: (result) => {
+      toast.success(`Operator account created for ${result.data.email}.`);
+      setCreateOpen(false);
+      setCreateForm({ name: "", email: "", password: "" });
+      setCreateErrors({});
+      setShowPassword(false);
+      void queryClient.invalidateQueries({ queryKey: ["admin-operators"] });
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+
+  const handleCreateSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (createMutation.isPending) return;
+    const next: { name?: string; email?: string; password?: string } = {};
+    if (createForm.name.trim().length < 2) {
+      next.name = "Name must be at least 2 characters.";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createForm.email.trim())) {
+      next.email = "Enter a valid email address.";
+    }
+    const parsedPassword = passwordSchema.safeParse(createForm.password);
+    if (!parsedPassword.success) {
+      next.password = parsedPassword.error.issues[0]?.message ?? "Invalid password.";
+    }
+    setCreateErrors(next);
+    if (Object.keys(next).length > 0) return;
+    createMutation.mutate();
+  };
+
   if (user && user.role !== "admin") {
     return <ErrorState message="This page is available to administrators only." />;
   }
@@ -70,17 +126,27 @@ export default function AdminOperatorsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-display text-headline-lg-mobile text-on-surface lg:text-headline-lg">
-          Facility Operator Management
-        </h1>
-        <p className="font-sans text-body-md text-on-surface-variant">
-          {operatorsQuery.isLoading
-            ? "Loading operators…"
-            : operatorsQuery.isError
-              ? "Operators unavailable"
-              : `${total} operator account${total === 1 ? "" : "s"}`}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-headline-lg-mobile text-on-surface lg:text-headline-lg">
+            Facility Operator Management
+          </h1>
+          <p className="font-sans text-body-md text-on-surface-variant">
+            {operatorsQuery.isLoading
+              ? "Loading operators…"
+              : operatorsQuery.isError
+                ? "Operators unavailable"
+                : `${total} operator account${total === 1 ? "" : "s"}`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-deep-teal px-5 py-2.5 font-sans text-label-lg text-on-primary transition-colors hover:bg-primary"
+        >
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          Create Operator
+        </button>
       </div>
 
       <div className="flex items-start gap-2 rounded-xl border border-mint-accent bg-soft-mint px-4 py-3">
@@ -288,6 +354,98 @@ export default function AdminOperatorsPage() {
           if (statusTarget) statusMutation.mutate(statusTarget);
         }}
       />
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Operator Account</DialogTitle>
+            <DialogDescription>
+              The account is created with the operator role. Assign facilities from the operator
+              details page after creation.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateSubmit} className="flex flex-col gap-4" noValidate>
+            <FormField id="create-operator-name" label="Full Name" error={createErrors.name} required>
+              <Input
+                id="create-operator-name"
+                value={createForm.name}
+                onChange={(event) =>
+                  setCreateForm((prev) => ({ ...prev, name: event.target.value }))
+                }
+                autoComplete="name"
+                aria-invalid={Boolean(createErrors.name)}
+              />
+            </FormField>
+            <FormField id="create-operator-email" label="Email" error={createErrors.email} required>
+              <Input
+                id="create-operator-email"
+                type="email"
+                value={createForm.email}
+                onChange={(event) =>
+                  setCreateForm((prev) => ({ ...prev, email: event.target.value }))
+                }
+                autoComplete="email"
+                aria-invalid={Boolean(createErrors.email)}
+              />
+            </FormField>
+            <FormField
+              id="create-operator-password"
+              label="Temporary Password"
+              error={createErrors.password}
+              hint="Min. 8 chars with uppercase & lowercase."
+              required
+            >
+              <div className="relative">
+                <Input
+                  id="create-operator-password"
+                  type={showPassword ? "text" : "password"}
+                  value={createForm.password}
+                  onChange={(event) =>
+                    setCreateForm((prev) => ({ ...prev, password: event.target.value }))
+                  }
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(createErrors.password)}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-on-surface-variant hover:bg-surface-container"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </FormField>
+            <DialogFooter>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                disabled={createMutation.isPending}
+                className="rounded-full border border-outline bg-surface px-4 py-2 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-full bg-deep-teal px-5 py-2 font-sans text-label-md text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {createMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                )}
+                {createMutation.isPending ? "Creating…" : "Create Operator"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

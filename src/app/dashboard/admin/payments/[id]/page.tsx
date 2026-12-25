@@ -27,12 +27,12 @@ export default function AdminPaymentDetailsPage() {
   const transactionId = params.id;
   const { user } = useAuth();
 
-  // Single transaction endpoint নেই — list থেকে resolve করি (limit 50)।
+  // Dedicated admin detail endpoint — paginated list-এর বাইরের record-ও পাওয়া যায়।
   const transactionsQuery = useQuery({
     queryKey: ["admin-transaction-detail", transactionId],
     queryFn: async () => {
-      const response = await adminTransactionsApi.list({ limit: 50 });
-      return response.data.find((item) => item.id === transactionId) ?? null;
+      const response = await adminTransactionsApi.get(transactionId);
+      return response.data;
     },
     enabled: Boolean(transactionId) && user?.role === "admin",
     retry: false,
@@ -108,7 +108,7 @@ export default function AdminPaymentDetailsPage() {
         </Link>
         <EmptyState
           title="Transaction not found"
-          description="This transaction is not in the most recent records."
+          description="No transaction exists with this ID."
         />
       </div>
     );

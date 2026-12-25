@@ -1,15 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { CheckCircle2, LifeBuoy, Loader2, Send } from "lucide-react";
 
+import { PatientStatusPill } from "@/components/patient/patient-ui";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { supportApi } from "@/lib/api/patient";
 import { useAuth } from "@/lib/auth/session";
+import { supportTicketStatusLabel, supportTicketTone } from "@/lib/admin";
+import { formatDhakaDateTime } from "@/lib/booking";
 
 interface TicketFormState {
   subject: string;
@@ -23,33 +28,37 @@ interface TicketFormErrors {
 
 export default function PatientSupportPage() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState<TicketFormState>({ subject: "", message: "" });
   const [errors, setErrors] = useState<TicketFormErrors>({});
   const [createdTicket, setCreatedTicket] = useState<{
+    id: string;
     ticketReference: string;
     status: string;
   } | null>(null);
 
-  const createMutation = useMutation({
-    mutationFn: () => {
-      if (!user) throw new Error("Authentication required.");
-      // Backend idempotency key চায় — একই submission-এ একই key রাখি যাতে duplicate না হয়।
-      const idempotencyKey = crypto.randomUUID();
-      return supportApi.create(
-        {
-          name: user.name,
-          email: user.email,
-          subject: form.subject.trim(),
-          message: form.message.trim(),
-        },
-        idempotencyKey,
-      );
+  const ticketsQuery = useQuery({
+    queryKey: ["patient-support-tickets"],
+    queryFn: async () => {
+      const response = await supportApi.listMine();
+      return response.data;
     },
+    enabled: user?.role === "user",
+    retry: false,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      supportApi.createMine({
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      }),
     onSuccess: (result) => {
       setCreatedTicket(result.data);
       setForm({ subject: "", message: "" });
       setErrors({});
       toast.success("Support ticket submitted.");
+      void queryClient.invalidateQueries({ queryKey: ["patient-support-tickets"] });
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
   });
@@ -72,6 +81,8 @@ export default function PatientSupportPage() {
     if (!validate()) return;
     createMutation.mutate();
   };
+
+  const tickets = ticketsQuery.data ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,9 +118,12 @@ export default function PatientSupportPage() {
                   <strong className="tabular-nums">{createdTicket.ticketReference}</strong> • Status:{" "}
                   {createdTicket.status}
                 </span>
-                <span className="font-sans text-body-sm text-on-surface-variant">
-                  Keep this reference for future correspondence with the ProCare team.
-                </span>
+                <Link
+                  href={`/dashboard/support/${createdTicket.id}`}
+                  className="font-sans text-body-sm text-deep-teal underline hover:text-primary"
+                >
+                  Open this ticket
+                </Link>
               </div>
             </div>
           ) : null}
@@ -171,11 +185,71 @@ export default function PatientSupportPage() {
             <li>• For medical emergencies, contact local emergency services immediately.</li>
           </ul>
           <p className="border-t border-outline pt-3 font-sans text-body-sm text-on-surface-variant">
-            Ticket history and replies are not yet available in the patient portal. Keep your
-            reference number for follow-up.
+            Your tickets and replies are stored with your account. Tickets submitted while signed
+            out are not linked to your account.
           </p>
         </aside>
       </div>
+
+      <section className="flex flex-col gap-4 rounded-xl border border-outline bg-surface p-5 lg:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-title-lg text-on-surface">My Support Tickets</h2>
+          <span className="font-sans text-body-sm tabular-nums text-on-surface-variant">
+            {tickets.length} ticket{tickets.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        {ticketsQuery.isLoading ? (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
+        ) : ticketsQuery.isError ? (
+          <ErrorState
+            message={getApiErrorMessage(ticketsQuery.error)}
+            onRetry={() => void ticketsQuery.refetch()}
+          />
+        ) : tickets.length === 0 ? (
+          <EmptyState
+            title="No support tickets yet"
+            description="Tickets you submit while signed in will appear here with their conversation."
+          />
+        ) : (
+          <div className="flex flex-col gap-3">
+            {tickets.map((ticket) => (
+              <article
+                key={ticket.id}
+                className="flex flex-col gap-2 rounded-xl border border-outline bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="font-sans text-label-md uppercase tracking-wider tabular-nums text-primary">
+                    {ticket.ticketReference}
+                  </span>
+                  <h3 className="truncate font-display text-title-md text-on-surface">
+                    {ticket.subject}
+                  </h3>
+                  <span className="font-sans text-body-sm tabular-nums text-on-surface-variant">
+                    {formatDhakaDateTime(ticket.createdAt)} • {ticket.replies.length} repl
+                    {ticket.replies.length === 1 ? "y" : "ies"}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <PatientStatusPill
+                    label={supportTicketStatusLabel(ticket.status)}
+                    tone={supportTicketTone(ticket.status)}
+                  />
+                  <Link
+                    href={`/dashboard/support/${ticket.id}`}
+                    className="whitespace-nowrap rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
+                  >
+                    View Conversation
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
