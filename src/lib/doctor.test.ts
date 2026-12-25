@@ -4,6 +4,7 @@ import {
   addDays,
   addMonths,
   buildMonthGrid,
+  computeDoctorAppointmentStats,
   dhakaToday,
   endOfMonth,
   formatDuration,
@@ -110,5 +111,31 @@ describe("summarizeDoctorPatients", () => {
 
   it("returns an empty list for no appointments", () => {
     expect(summarizeDoctorPatients([])).toEqual([]);
+  });
+});
+
+describe("computeDoctorAppointmentStats", () => {
+  it("computes status, mode, facility and patient counts", () => {
+    const stats = computeDoctorAppointmentStats([
+      { patientId: "p1", status: "completed", mode: "online", clinic: "United" },
+      { patientId: "p1", status: "completed", mode: "in_person", clinic: "United" },
+      { patientId: "p2", status: "cancelled", mode: "in_person", clinic: "Popular" },
+      { patientId: "p3", status: "confirmed", mode: "online", clinic: "Popular" },
+    ]);
+    expect(stats.total).toBe(4);
+    expect(stats.completed).toBe(2);
+    expect(stats.cancelled).toBe(1);
+    expect(stats.uniquePatients).toBe(3);
+    expect(stats.byStatus).toEqual({ completed: 2, cancelled: 1, confirmed: 1 });
+    expect(stats.byMode).toEqual({ online: 2, in_person: 2 });
+    expect(stats.byFacility[0]).toEqual({ facility: "United", count: 2, percent: 50 });
+    expect(stats.byFacility[1]).toEqual({ facility: "Popular", count: 2, percent: 50 });
+  });
+
+  it("handles an empty appointment list", () => {
+    const stats = computeDoctorAppointmentStats([]);
+    expect(stats.total).toBe(0);
+    expect(stats.byFacility).toEqual([]);
+    expect(stats.uniquePatients).toBe(0);
   });
 });

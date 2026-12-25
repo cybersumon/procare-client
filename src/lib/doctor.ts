@@ -152,6 +152,58 @@ export function formatDuration(start: string, end: string): string {
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
 }
 
+/** Doctor analytics-এর appointment distribution (শুধু প্রকৃত appointment ডেটা)। */
+export interface DoctorAppointmentStats {
+  total: number;
+  completed: number;
+  cancelled: number;
+  byStatus: Record<string, number>;
+  byMode: Record<string, number>;
+  byFacility: Array<{ facility: string; count: number; percent: number }>;
+  uniquePatients: number;
+}
+
+/** Appointment list থেকে status/mode/facility distribution গণনা। */
+export function computeDoctorAppointmentStats(
+  appointments: Array<{
+    patientId: string;
+    status: string;
+    mode: string;
+    clinic: string;
+  }>,
+): DoctorAppointmentStats {
+  const byStatus: Record<string, number> = {};
+  const byMode: Record<string, number> = {};
+  const facilityCounts = new Map<string, number>();
+  const patients = new Set<string>();
+
+  for (const appointment of appointments) {
+    byStatus[appointment.status] = (byStatus[appointment.status] ?? 0) + 1;
+    byMode[appointment.mode] = (byMode[appointment.mode] ?? 0) + 1;
+    facilityCounts.set(appointment.clinic, (facilityCounts.get(appointment.clinic) ?? 0) + 1);
+    patients.add(appointment.patientId);
+  }
+
+  const total = appointments.length;
+  const byFacility = Array.from(facilityCounts.entries())
+    .map(([facility, count]) => ({
+      facility,
+      count,
+      percent: total > 0 ? Math.round((count / total) * 100) : 0,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  return {
+    total,
+    completed: byStatus.completed ?? 0,
+    cancelled: byStatus.cancelled ?? 0,
+    byStatus,
+    byMode,
+    byFacility,
+    uniquePatients: patients.size,
+  };
+}
+
 /** Doctor patient directory-র authorized summary (শুধু assigned appointment থেকে)। */
 export interface DoctorPatientSummary {
   patientId: string;

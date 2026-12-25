@@ -127,6 +127,14 @@ export interface DoctorMeetingAccess {
   expiresAt: string;
 }
 
+/** GET /api/doctors/:id/reviews — public review item (patient identity নেই)। */
+export interface DoctorReview {
+  id: string;
+  rating: number;
+  feedback: string;
+  createdAt: string;
+}
+
 export interface CreateSlotInput {
   localDate: string;
   start: string;
@@ -176,6 +184,13 @@ export const doctorApi = {
 
   /** GET /api/doctors/me/application — record না থাকলে 404। */
   application: () => api.get<ApiSuccess<DoctorApplication>>("/api/doctors/me/application"),
+
+  /** GET /api/doctors/:id/reviews — public review list (rating, feedback, createdAt)। */
+  reviews: (doctorId: string, query: { page?: number; limit?: number } = {}) =>
+    api.get<ApiPaginated<DoctorReview>>(`/api/doctors/${encodeURIComponent(doctorId)}/reviews`, {
+      auth: false,
+      query: { ...query },
+    }),
 
   /** PATCH /api/doctors/me/profile — শুধু approved doctor; verification field বদলানো যায় না। */
   updateProfile: (body: DoctorProfilePatch) =>

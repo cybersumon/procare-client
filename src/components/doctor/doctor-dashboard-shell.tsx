@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
+  BarChart3,
   Bell,
   Building2,
   CalendarDays,
@@ -17,9 +18,11 @@ import {
   LogOut,
   Menu,
   Settings,
+  Star,
   Stethoscope,
   UserRound,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -45,6 +48,10 @@ const DOCTOR_NAV: DoctorNavItem[] = [
   { label: "Consultations", href: "/dashboard/doctor/consultations", icon: Stethoscope },
   { label: "Patients", href: "/dashboard/doctor/patients", icon: Users },
   { label: "Facilities", href: "/dashboard/doctor/facilities", icon: Building2 },
+  { label: "Earnings", href: "/dashboard/doctor/earnings", icon: Wallet },
+  { label: "Analytics", href: "/dashboard/doctor/analytics", icon: BarChart3 },
+  { label: "Reviews", href: "/dashboard/doctor/reviews", icon: Star },
+  { label: "Notifications", href: "/dashboard/doctor/notifications", icon: Bell },
   { label: "Professional Profile", href: "/dashboard/doctor/profile", icon: UserRound },
   { label: "Account & Security", href: "/dashboard/doctor/settings", icon: Settings },
 ];
@@ -216,7 +223,7 @@ export function DoctorDashboardShell({
             </Link>
 
             <Link
-              href="/dashboard/notifications"
+              href="/dashboard/doctor/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               className="relative rounded-full border border-outline bg-surface p-2 text-on-surface transition-colors hover:bg-surface-container"
             >
@@ -261,7 +268,7 @@ export function DoctorDashboardShell({
           </div>
           <div className="flex items-center gap-1.5">
             <Link
-              href="/dashboard/notifications"
+              href="/dashboard/doctor/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               className="relative rounded-full border border-outline bg-surface p-2 text-on-surface"
             >

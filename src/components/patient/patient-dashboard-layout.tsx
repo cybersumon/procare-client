@@ -31,6 +31,10 @@ const DOCTOR_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/doctor/consultations", title: "Consultations" },
   { prefix: "/dashboard/doctor/patients", title: "Patients" },
   { prefix: "/dashboard/doctor/facilities", title: "Facilities & Chambers" },
+  { prefix: "/dashboard/doctor/earnings", title: "Earnings & Payments" },
+  { prefix: "/dashboard/doctor/analytics", title: "Analytics & Reports" },
+  { prefix: "/dashboard/doctor/reviews", title: "Reviews & Ratings" },
+  { prefix: "/dashboard/doctor/notifications", title: "Notifications" },
   { prefix: "/dashboard/doctor/profile", title: "Professional Profile" },
   { prefix: "/dashboard/doctor/settings", title: "Account & Security" },
 ];
