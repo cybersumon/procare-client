@@ -101,7 +101,19 @@ export interface DoctorPatientHistoryItem {
   mode: "online" | "in_person";
   symptoms: string[];
   notes: string;
-  prescriptions: Array<{ name: string; instructions: string }>;
+  diagnosis?: string | null;
+  clinicalAdvice?: string | null;
+  followUpDate?: string | null;
+  prescriptions: Array<{
+    name: string;
+    strength?: string;
+    dosage?: string;
+    frequency?: string;
+    duration?: string;
+    route?: string;
+    instructions?: string;
+  }>;
+  prescriptionStatus?: "draft" | "finalized";
 }
 
 export interface DoctorPatientHistoryResponse {
@@ -117,7 +129,24 @@ export interface DoctorPatientHistoryResponse {
 export interface ConsultationInput {
   symptoms: string[];
   notes: string;
-  prescriptions: Array<{ name: string; instructions: string }>;
+  privateNotes?: string;
+  diagnosis?: string;
+  clinicalAdvice?: string;
+  followUpDate?: string;
+  prescriptions: Array<{
+    name: string;
+    strength?: string;
+    dosage?: string;
+    frequency?: string;
+    duration?: string;
+    route?: string;
+    instructions?: string;
+  }>;
+}
+
+/** POST /api/consultations/appointments/:id/amendments body। */
+export interface ConsultationAmendmentInput extends ConsultationInput {
+  reason: string;
 }
 
 /** POST /api/consultations/appointments/:id/meeting/start response। */
@@ -199,16 +228,32 @@ export const doctorApi = {
   /** GET /api/consultations/appointments/:id — in_progress/completed ছাড়া 409। */
   consultation: (appointmentId: string) =>
     api.get<ApiSuccess<{ id: string; appointmentId: string } & ConsultationInput & {
+      prescriptionStatus?: "draft" | "finalized";
+      finalizedAt?: string | null;
       createdAt: string;
       updatedAt: string;
     }>>(`/api/consultations/appointments/${encodeURIComponent(appointmentId)}`),
 
-  /** PUT /api/consultations/appointments/:id — শুধু in_progress অবস্থায়। */
+  /** PUT /api/consultations/appointments/:id — শুধু in_progress ও draft অবস্থায়। */
   saveConsultation: (appointmentId: string, body: ConsultationInput) =>
     api.put<ApiSuccess<{ id: string; appointmentId: string } & ConsultationInput & {
+      prescriptionStatus?: "draft" | "finalized";
       createdAt: string;
       updatedAt: string;
     }>>(`/api/consultations/appointments/${encodeURIComponent(appointmentId)}`, body),
+
+  /** POST /api/consultations/appointments/:id/finalize — draft prescription finalize। */
+  finalizeConsultation: (appointmentId: string) =>
+    api.post<ApiSuccess<{ id: string; prescriptionStatus: "finalized"; finalizedAt: string }>>(
+      `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/finalize`,
+    ),
+
+  /** POST /api/consultations/appointments/:id/amendments — finalized সংশোধন (history সহ)। */
+  amendConsultation: (appointmentId: string, body: ConsultationAmendmentInput) =>
+    api.post<ApiSuccess<{ id: string; prescriptionStatus: "finalized" }>>(
+      `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/amendments`,
+      body,
+    ),
 
   /** POST /api/consultations/appointments/:id/meeting/start — server-issued room/token। */
   startMeeting: (appointmentId: string) =>

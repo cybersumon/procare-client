@@ -265,3 +265,49 @@ body {
     animation: none !important;
   }
 }
+
+/*
+ * Prescription print — শুধু prescription area ছাপা হবে, dashboard chrome নয়।
+ * `:has()` scope-এর কারণে অন্য page, receipt বা report-এর print প্রভাবিত হয় না।
+ */
+@media print {
+  body:has(#prescription-print-area) * {
+    visibility: hidden;
+  }
+  body:has(#prescription-print-area) #prescription-print-area,
+  body:has(#prescription-print-area) #prescription-print-area * {
+    visibility: visible;
+  }
+  body:has(#prescription-print-area) #prescription-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  /* Dialog container-এর fixed/overflow/max-height print-এ কনটেন্ট কাটে না। */
+  body:has(#prescription-print-area) [role="dialog"] {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  /* Long prescription একাধিক page-এ ভাঙতে পারে; row মাঝপথে কাটে না। */
+  #prescription-print-area table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #prescription-print-area thead {
+    display: table-header-group;
+  }
+  #prescription-print-area tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #prescription-print-area section {
+    break-inside: auto;
+  }
+}

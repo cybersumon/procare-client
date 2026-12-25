@@ -8,12 +8,13 @@ import {
   ClipboardCheck,
   Download,
   FileText,
-  FlaskConical,
   Loader2,
+  Printer,
   Search,
   ShieldAlert,
 } from "lucide-react";
 
+import { PrescriptionPrintView } from "@/components/clinical/prescription-print";
 import { PatientAvatar, PatientStatusPill } from "@/components/patient/patient-ui";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pagination } from "@/components/ui/pagination";
@@ -40,20 +41,28 @@ export default function PatientMedicalRecordsPage() {
   const [page, setPage] = useState(1);
   const [previewItem, setPreviewItem] = useState<ConsultationHistoryItem | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [printAppointmentId, setPrintAppointmentId] = useState<string | null>(null);
 
   const historyQuery = useQuery({
     queryKey: ["patient-consultations", "records", page],
     queryFn: () => consultationsApi.history({ page, limit: 10 }),
   });
 
-  const items = historyQuery.data?.data ?? [];
+  const printQuery = useQuery({
+    queryKey: ["patient-prescription-print", printAppointmentId],
+    queryFn: () => consultationsApi.prescription(printAppointmentId!),
+    enabled: Boolean(printAppointmentId),
+    retry: false,
+  });
+
+  const items = useMemo(() => historyQuery.data?.data ?? [], [historyQuery.data]);
 
   const visible = useMemo(() => {
     return items.filter((item) => {
       if (category !== "all" && categoryOf(item) !== category) return false;
       if (!search.trim()) return true;
       const needle = search.trim().toLowerCase();
-      return `${item.doctorName} ${item.clinic} ${item.symptoms.join(" ")} ${item.notes}`
+      return `${item.doctorName} ${item.clinic} ${item.symptoms.join(" ")} ${item.notes} ${item.diagnosis ?? ""} ${item.clinicalAdvice ?? ""}`
         .toLowerCase()
         .includes(needle);
     });
@@ -216,6 +225,16 @@ export default function PatientMedicalRecordsPage() {
                       >
                         Preview
                       </button>
+                      {item.prescriptionStatus === "finalized" ? (
+                        <button
+                          type="button"
+                          onClick={() => setPrintAppointmentId(item.appointmentId)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-outline px-4 py-1.5 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container"
+                        >
+                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                          Print
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => void handleDownload(item)}
@@ -279,6 +298,15 @@ export default function PatientMedicalRecordsPage() {
                   </span>
                 </div>
 
+                {previewItem.diagnosis ? (
+                  <div className="flex flex-col gap-1 rounded-lg bg-background p-4">
+                    <span className="font-sans text-label-md text-on-surface-variant">Diagnosis</span>
+                    <p className="whitespace-pre-wrap font-sans text-body-md text-on-surface">
+                      {previewItem.diagnosis}
+                    </p>
+                  </div>
+                ) : null}
+
                 <div className="flex flex-col gap-1 rounded-lg bg-background p-4">
                   <span className="font-sans text-label-md text-on-surface-variant">
                     Clinical notes
@@ -287,6 +315,28 @@ export default function PatientMedicalRecordsPage() {
                     {previewItem.notes || "No notes recorded."}
                   </p>
                 </div>
+
+                {previewItem.clinicalAdvice ? (
+                  <div className="flex flex-col gap-1 rounded-lg bg-background p-4">
+                    <span className="font-sans text-label-md text-on-surface-variant">
+                      Clinical advice
+                    </span>
+                    <p className="whitespace-pre-wrap font-sans text-body-md text-on-surface">
+                      {previewItem.clinicalAdvice}
+                    </p>
+                  </div>
+                ) : null}
+
+                {previewItem.followUpDate ? (
+                  <div className="flex flex-col gap-1 rounded-lg bg-background p-4">
+                    <span className="font-sans text-label-md text-on-surface-variant">
+                      Follow-up date
+                    </span>
+                    <p className="font-sans text-body-md tabular-nums text-on-surface">
+                      {previewItem.followUpDate}
+                    </p>
+                  </div>
+                ) : null}
 
                 <div className="flex flex-col gap-2 rounded-lg bg-background p-4">
                   <span className="font-sans text-label-md text-on-surface-variant">
@@ -301,14 +351,27 @@ export default function PatientMedicalRecordsPage() {
                       {previewItem.prescriptions.map((prescription, index) => (
                         <li
                           key={`${prescription.name}-${index}`}
-                          className="flex flex-col rounded-md border border-outline bg-surface p-3"
+                          className="flex flex-col gap-1 rounded-md border border-outline bg-surface p-3"
                         >
                           <span className="font-sans text-label-lg text-on-surface">
                             {prescription.name}
+                            {prescription.strength ? ` — ${prescription.strength}` : ""}
                           </span>
                           <span className="font-sans text-body-sm text-on-surface-variant">
-                            {prescription.instructions}
+                            {[
+                              prescription.dosage,
+                              prescription.frequency,
+                              prescription.duration,
+                              prescription.route,
+                            ]
+                              .filter(Boolean)
+                              .join(" • ") || "As directed"}
                           </span>
+                          {prescription.instructions ? (
+                            <span className="font-sans text-body-sm text-on-surface">
+                              {prescription.instructions}
+                            </span>
+                          ) : null}
                         </li>
                       ))}
                     </ul>
@@ -334,6 +397,30 @@ export default function PatientMedicalRecordsPage() {
                 </div>
               </div>
             </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(printAppointmentId)}
+        onOpenChange={(open) => !open && setPrintAppointmentId(null)}
+      >
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Prescription Print View</DialogTitle>
+            <DialogDescription>
+              Print-ready prescription generated from your finalized clinical record.
+            </DialogDescription>
+          </DialogHeader>
+          {printQuery.isLoading ? (
+            <Skeleton className="h-64 w-full rounded-xl" />
+          ) : printQuery.isError ? (
+            <ErrorState
+              message={getApiErrorMessage(printQuery.error)}
+              onRetry={() => void printQuery.refetch()}
+            />
+          ) : printQuery.data?.data ? (
+            <PrescriptionPrintView data={printQuery.data.data} />
           ) : null}
         </DialogContent>
       </Dialog>

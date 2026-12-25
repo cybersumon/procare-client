@@ -2,6 +2,17 @@ import { API_BASE_URL, ApiError, api } from "@/lib/api/client";
 import { getAccessToken } from "@/lib/auth/token";
 import type { ApiPaginated, ApiSuccess, PublicDoctor } from "@/lib/api/types";
 
+/** Structured prescription item — পুরোনো record-এ শুধু name/instructions থাকতে পারে। */
+export interface PrescriptionItem {
+  name: string;
+  strength?: string;
+  dosage?: string;
+  frequency?: string;
+  duration?: string;
+  route?: string;
+  instructions?: string;
+}
+
 /** GET /api/consultations/history item — completed consultation with appointment context। */
 export interface ConsultationHistoryItem {
   consultationId: string;
@@ -12,7 +23,12 @@ export interface ConsultationHistoryItem {
   mode: "online" | "in_person";
   symptoms: string[];
   notes: string;
-  prescriptions: Array<{ name: string; instructions: string }>;
+  diagnosis?: string | null;
+  clinicalAdvice?: string | null;
+  followUpDate?: string | null;
+  prescriptions: PrescriptionItem[];
+  prescriptionStatus?: "draft" | "finalized";
+  finalizedAt?: string | null;
 }
 
 /** GET /api/consultations/appointments/:appointmentId — consultation record। */
@@ -21,9 +37,50 @@ export interface ConsultationRecord {
   appointmentId: string;
   symptoms: string[];
   notes: string;
-  prescriptions: Array<{ name: string; instructions: string }>;
+  diagnosis?: string | null;
+  clinicalAdvice?: string | null;
+  followUpDate?: string | null;
+  prescriptions: PrescriptionItem[];
+  prescriptionStatus?: "draft" | "finalized";
+  finalizedAt?: string | null;
+  amendments?: Array<{
+    id: string;
+    reason: string;
+    amendedAt: string;
+    previous: {
+      diagnosis: string | null;
+      clinicalAdvice: string | null;
+      followUpDate: string | null;
+      prescriptions: PrescriptionItem[];
+    };
+  }>;
   createdAt: string;
   updatedAt: string;
+}
+
+/** GET /api/consultations/appointments/:id/prescription — print-ready data। */
+export interface PrescriptionPrintData {
+  reference: string;
+  appointmentId: string;
+  bookingReference: string | null;
+  consultationDate: string | null;
+  mode: string | null;
+  facility: string | null;
+  patientName: string;
+  doctor: {
+    name: string;
+    specialty: string | null;
+    qualifications: string | null;
+    registrationNumber: string | null;
+    clinic: string | null;
+    city: string | null;
+  };
+  diagnosis: string | null;
+  clinicalAdvice: string | null;
+  followUpDate: string | null;
+  prescriptions: PrescriptionItem[];
+  finalizedAt: string | null;
+  prescriptionStatus: "draft" | "finalized";
 }
 
 /** GET /api/notifications item। */
@@ -56,6 +113,10 @@ export const consultationsApi = {
   get: (appointmentId: string) =>
     api.get<ApiSuccess<ConsultationRecord>>(
       `/api/consultations/appointments/${encodeURIComponent(appointmentId)}`,
+    ),
+  prescription: (appointmentId: string) =>
+    api.get<ApiSuccess<PrescriptionPrintData>>(
+      `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/prescription`,
     ),
   joinMeeting: (appointmentId: string) =>
     api.post<ApiSuccess<MeetingAccess>>(
