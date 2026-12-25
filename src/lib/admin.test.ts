@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addHomepageSelection,
   adminAppointmentStatusLabel,
   buildChangeDiffRows,
   canToggleAccountStatus,
@@ -8,10 +9,14 @@ import {
   countDoctorsBySpecialty,
   facilityTypeLabel,
   formatChangeFieldLabel,
+  HOMEPAGE_LIMITS,
+  isHomepageConfigDirty,
   isVerifiedPayment,
+  moveHomepageSelection,
   nextAccountStatus,
   parseKeywordList,
   paymentStatusLabel,
+  removeHomepageSelection,
   resolveAccountStatus,
   supportTicketStatusLabel,
   supportTicketTone,
@@ -175,5 +180,44 @@ describe("appointment label helpers", () => {
     expect(adminAppointmentStatusLabel("cancelled")).toBe("Cancelled");
     expect(consultationModeLabel("online")).toBe("Online Video");
     expect(consultationModeLabel("in_person")).toBe("In-person Visit");
+  });
+});
+
+describe("homepage configuration helpers", () => {
+  it("matches backend limits", () => {
+    expect(HOMEPAGE_LIMITS).toEqual({
+      heroDoctors: 5,
+      featuredSpecialists: 6,
+      featuredFacilities: 6,
+    });
+  });
+
+  it("adds selections while preventing duplicates and overflow", () => {
+    expect(addHomepageSelection([], "a", 2)).toEqual({ next: ["a"], error: null });
+    expect(addHomepageSelection(["a"], "a", 2).error).toBe("This item is already selected.");
+    expect(addHomepageSelection(["a", "b"], "c", 2).error).toBe(
+      "At most 2 selections are allowed.",
+    );
+    expect(addHomepageSelection([], "", 2).error).toBe("Select an item first.");
+  });
+
+  it("removes and reorders selections", () => {
+    expect(removeHomepageSelection(["a", "b", "c"], "b")).toEqual(["a", "c"]);
+    expect(moveHomepageSelection(["a", "b", "c"], "b", "up")).toEqual(["b", "a", "c"]);
+    expect(moveHomepageSelection(["a", "b", "c"], "b", "down")).toEqual(["a", "c", "b"]);
+    expect(moveHomepageSelection(["a", "b"], "a", "up")).toEqual(["a", "b"]);
+    expect(moveHomepageSelection(["a", "b"], "b", "down")).toEqual(["a", "b"]);
+    expect(moveHomepageSelection(["a"], "missing", "up")).toEqual(["a"]);
+  });
+
+  it("detects dirty configuration including order changes", () => {
+    const saved = { heroDoctorIds: ["a", "b"], featuredSpecialistIds: [], featuredFacilityIds: [] };
+    expect(isHomepageConfigDirty(saved, { ...saved })).toBe(false);
+    expect(
+      isHomepageConfigDirty(saved, { ...saved, heroDoctorIds: ["b", "a"] }),
+    ).toBe(true);
+    expect(
+      isHomepageConfigDirty(saved, { ...saved, featuredFacilityIds: ["f1"] }),
+    ).toBe(true);
   });
 });

@@ -146,3 +146,35 @@ export const adminSupportTicketsApi = {
       status,
     }),
 };
+
+/** GET /api/admin/homepage — backend serializeHomepageConfig shape। */
+export interface AdminHomepageConfig {
+  heroDoctorIds: string[];
+  featuredSpecialistIds: string[];
+  featuredFacilityIds: string[];
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface AdminHomepageConfigPatch {
+  heroDoctorIds?: string[];
+  featuredSpecialistIds?: string[];
+  featuredFacilityIds?: string[];
+}
+
+export const adminHomepageApi = {
+  get: () => api.get<ApiSuccess<AdminHomepageConfig>>("/api/admin/homepage"),
+  update: (body: AdminHomepageConfigPatch) =>
+    api.patch<ApiSuccess<AdminHomepageConfig>>("/api/admin/homepage", body),
+};
+
+/** GET /api/health — backend health response (শুধু service ও status)। */
+export interface HealthResponse {
+  success: boolean;
+  service: string;
+  status: string;
+}
+
+export const healthApi = {
+  get: () => api.get<HealthResponse>("/api/health", { auth: false }),
+};

@@ -212,3 +212,64 @@ export function buildAdminAnalyticsCsv(
     ),
   ].join("\n");
 }
+
+/** Backend HOMEPAGE_LIMITS-এর সমতুল্য (procare-server/src/lib/homepage.ts)। */
+export const HOMEPAGE_LIMITS = {
+  heroDoctors: 5,
+  featuredSpecialists: 6,
+  featuredFacilities: 6,
+} as const;
+
+export type HomepageSelectionKey = "heroDoctorIds" | "featuredSpecialistIds" | "featuredFacilityIds";
+
+/**
+ * Homepage selection-এ একটি ID যোগ করে (duplicate ও limit প্রতিরোধ)।
+ * Backend-ও একই নিয়ম যাচাই করে; UI-level guard শুধু ভুল ক্লিক কমায়।
+ */
+export function addHomepageSelection(
+  current: string[],
+  id: string,
+  limit: number,
+): { next: string[]; error: string | null } {
+  if (!id) return { next: current, error: "Select an item first." };
+  if (current.includes(id)) {
+    return { next: current, error: "This item is already selected." };
+  }
+  if (current.length >= limit) {
+    return { next: current, error: `At most ${limit} selections are allowed.` };
+  }
+  return { next: [...current, id], error: null };
+}
+
+/** Homepage selection থেকে একটি ID সরায়। */
+export function removeHomepageSelection(current: string[], id: string): string[] {
+  return current.filter((item) => item !== id);
+}
+
+/** Homepage selection-এ একটি ID উপরে/নিচে সরায় (ordering)। */
+export function moveHomepageSelection(
+  current: string[],
+  id: string,
+  direction: "up" | "down",
+): string[] {
+  const index = current.indexOf(id);
+  if (index === -1) return current;
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (target < 0 || target >= current.length) return current;
+  const next = [...current];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
+/** Homepage config-এ কোনো পরিবর্তন আছে কিনা (dirty check)। */
+export function isHomepageConfigDirty(
+  saved: { heroDoctorIds: string[]; featuredSpecialistIds: string[]; featuredFacilityIds: string[] },
+  draft: { heroDoctorIds: string[]; featuredSpecialistIds: string[]; featuredFacilityIds: string[] },
+): boolean {
+  const keys: HomepageSelectionKey[] = [
+    "heroDoctorIds",
+    "featuredSpecialistIds",
+    "featuredFacilityIds",
+  ];
+  return keys.some((key) => saved[key].join(",") !== draft[key].join(","));
+}

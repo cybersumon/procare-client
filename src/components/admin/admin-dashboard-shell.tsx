@@ -6,8 +6,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Activity,
   BarChart3,
   Bell,
+  Bot,
   Building2,
   CalendarDays,
   ChevronRight,
@@ -17,10 +19,13 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  ScrollText,
+  Settings2,
   ShieldCheck,
   Star,
   Stethoscope,
   UserCog,
+  UserRound,
   Users,
   Wallet,
   X,
@@ -84,6 +89,22 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { label: "Analytics & Reports", href: "/dashboard/admin/analytics", icon: BarChart3 },
       { label: "Reviews & Moderation", href: "/dashboard/admin/reviews", icon: Star },
       { label: "Support Center", href: "/dashboard/admin/support-tickets", icon: MessageSquare },
+    ],
+  },
+  {
+    heading: "Platform Management",
+    items: [
+      {
+        label: "Homepage & Content",
+        href: "/dashboard/admin/homepage-management",
+        icon: HeartPulse,
+      },
+      { label: "AI Management", href: "/dashboard/admin/ai-management", icon: Bot },
+      { label: "Notifications", href: "/dashboard/admin/notifications", icon: Bell },
+      { label: "Audit Logs", href: "/dashboard/admin/audit-logs", icon: ScrollText },
+      { label: "System Health", href: "/dashboard/admin/system-health", icon: Activity },
+      { label: "Platform Settings", href: "/dashboard/admin/settings", icon: Settings2 },
+      { label: "My Profile", href: "/dashboard/admin/profile", icon: UserRound },
     ],
   },
 ];
@@ -228,7 +249,7 @@ export function AdminDashboardShell({
             </span>
 
             <Link
-              href="/dashboard/notifications"
+              href="/dashboard/admin/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               className="relative rounded-full border border-outline bg-surface p-2 text-on-surface transition-colors hover:bg-surface-container"
             >
@@ -273,7 +294,7 @@ export function AdminDashboardShell({
           </div>
           <div className="flex items-center gap-1.5">
             <Link
-              href="/dashboard/notifications"
+              href="/dashboard/admin/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               className="relative rounded-full border border-outline bg-surface p-2 text-on-surface"
             >

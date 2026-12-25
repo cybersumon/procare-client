@@ -70,6 +70,13 @@ const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/admin/analytics", title: "Platform Analytics & Reports" },
   { prefix: "/dashboard/admin/reviews", title: "Reviews & Moderation" },
   { prefix: "/dashboard/admin/support-tickets", title: "Support Management" },
+  { prefix: "/dashboard/admin/homepage-management", title: "Homepage Management" },
+  { prefix: "/dashboard/admin/ai-management", title: "AI Management" },
+  { prefix: "/dashboard/admin/notifications", title: "Notifications" },
+  { prefix: "/dashboard/admin/audit-logs", title: "Audit Logs" },
+  { prefix: "/dashboard/admin/system-health", title: "System Health" },
+  { prefix: "/dashboard/admin/settings", title: "Platform Settings" },
+  { prefix: "/dashboard/admin/profile", title: "Admin Profile" },
 ];
 
 function resolveTitle(
