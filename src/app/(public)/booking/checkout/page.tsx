@@ -41,6 +41,8 @@ export default function BookingCheckoutPage() {
   const slotId = searchParams.get("slotId") ?? "";
   const reason = (searchParams.get("reason") ?? "").trim();
   const facilityId = searchParams.get("facilityId") ?? undefined;
+  // Follow-up booking reference — server-side ownership ও doctor যাচাই করে।
+  const followUpOf = searchParams.get("followUpOf") ?? undefined;
 
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -81,6 +83,7 @@ export default function BookingCheckoutPage() {
         slotId: selectedSlot.slotId,
         reason,
         ...(selectedSlot.facilityId ? { facilityId: selectedSlot.facilityId } : {}),
+        ...(followUpOf ? { followUpOf } : {}),
       });
       const appointment = created.data;
       const payment = await paymentsApi.init(appointment.id);
@@ -123,6 +126,7 @@ export default function BookingCheckoutPage() {
     ? `/doctors/${doctorId}/book?${new URLSearchParams({
         ...(slotId ? { slotId } : {}),
         ...(facilityId ? { facilityId } : {}),
+        ...(followUpOf ? { followUpOf } : {}),
       }).toString()}`
     : "/doctors";
 

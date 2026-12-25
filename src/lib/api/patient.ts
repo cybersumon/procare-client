@@ -18,6 +18,8 @@ export interface ConsultationHistoryItem {
   consultationId: string;
   appointmentId: string;
   date: string;
+  /** Follow-up booking-এর জন্য মূল doctor-এর profile ID। */
+  doctorId?: string;
   doctorName: string;
   clinic: string;
   mode: "online" | "in_person";

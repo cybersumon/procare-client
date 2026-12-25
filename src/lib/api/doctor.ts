@@ -180,6 +180,95 @@ export interface UpdateSlotInput {
   mode?: "online" | "in_person";
 }
 
+/** সাপ্তাহিক recurring availability-এর একটি session window। */
+export interface RecurringSessionInput {
+  start: string;
+  end: string;
+  slotDurationMinutes: number;
+  bufferMinutes: number;
+  mode: "online" | "in_person";
+  facilityId?: string | null;
+  fee?: number | null;
+}
+
+export interface RecurringAvailability {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  clinic: string;
+  weekday: number;
+  sessions: Array<RecurringSessionInput & { sessionId: string; facilityId: string | null; fee: number | null }>;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RecurringAvailabilityInput {
+  weekday: number;
+  sessions: RecurringSessionInput[];
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  active?: boolean;
+}
+
+export interface GenerationDaySummary {
+  localDate: string;
+  toCreate: number;
+  skippedExisting: number;
+  skippedException: number;
+  skippedPast: number;
+}
+
+export interface GenerationPreview {
+  from: string;
+  to: string;
+  totalToCreate: number;
+  totalSkippedExisting: number;
+  totalSkippedException: number;
+  totalSkippedPast: number;
+  days: GenerationDaySummary[];
+}
+
+export interface GenerationApplyResult {
+  created: number;
+  skippedExisting: number;
+  skippedException: number;
+  skippedPast: number;
+  days: GenerationDaySummary[];
+}
+
+export type ScheduleExceptionType = "full_day" | "partial_day" | "custom_hours";
+
+export interface ScheduleException {
+  id: string;
+  doctorId: string;
+  localDate: string;
+  type: ScheduleExceptionType;
+  start: string | null;
+  end: string | null;
+  reason: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScheduleExceptionInput {
+  localDate: string;
+  type: ScheduleExceptionType;
+  start?: string | null;
+  end?: string | null;
+  reason: string;
+}
+
+/** GET /api/scheduling/facilities — doctor-এর authorized active facility। */
+export interface SchedulingFacility {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+}
+
 export const doctorApi = {
   /** GET /api/appointments/doctor/queue — assigned doctor-এর appointments (startAt asc)। */
   queue: (query: { page?: number; limit?: number; status?: string } = {}) =>
@@ -207,6 +296,62 @@ export const doctorApi = {
 
   deleteSlot: (slotId: string) =>
     api.delete<{ success: true; slotId: string }>(`/api/slots/${encodeURIComponent(slotId)}`),
+
+  /** GET /api/scheduling/facilities — doctor-এর authorized active facility তালিকা। */
+  schedulingFacilities: () =>
+    api.get<ApiSuccess<SchedulingFacility[]>>("/api/scheduling/facilities"),
+
+  /** GET /api/scheduling/recurring — নিজের সাপ্তাহিক recurring availability rules। */
+  recurringAvailability: () =>
+    api.get<ApiSuccess<RecurringAvailability[]>>("/api/scheduling/recurring"),
+
+  /** POST /api/scheduling/recurring — একই weekday থাকলে update, নাহলে create। */
+  saveRecurringAvailability: (body: RecurringAvailabilityInput) =>
+    api.post<ApiSuccess<RecurringAvailability>>("/api/scheduling/recurring", body),
+
+  /** PATCH /api/scheduling/recurring/:id — নির্দিষ্ট rule edit। */
+  updateRecurringAvailability: (id: string, body: RecurringAvailabilityInput) =>
+    api.patch<ApiSuccess<RecurringAvailability>>(
+      `/api/scheduling/recurring/${encodeURIComponent(id)}`,
+      body,
+    ),
+
+  /** DELETE /api/scheduling/recurring/:id — rule নিষ্ক্রিয় (soft deactivate)। */
+  deactivateRecurringAvailability: (id: string) =>
+    api.delete<{ success: true; id: string }>(
+      `/api/scheduling/recurring/${encodeURIComponent(id)}`,
+    ),
+
+  /** POST /api/scheduling/generate/preview — কোনো write ছাড়াই slot generation preview। */
+  previewSlotGeneration: (body: { from: string; to: string }) =>
+    api.post<ApiSuccess<GenerationPreview>>("/api/scheduling/generate/preview", body),
+
+  /** POST /api/scheduling/generate — idempotent slot generation। */
+  generateSlots: (body: { from: string; to: string }) =>
+    api.post<ApiSuccess<GenerationApplyResult>>("/api/scheduling/generate", body),
+
+  /** GET /api/scheduling/exceptions — ছুটি/অনুপলব্ধতার তালিকা। */
+  scheduleExceptions: (query: { from?: string; to?: string } = {}) =>
+    api.get<ApiSuccess<ScheduleException[]>>("/api/scheduling/exceptions", {
+      query: { ...query },
+    }),
+
+  /** POST /api/scheduling/exceptions — নতুন exception; booked/held conflict হলে 409। */
+  createScheduleException: (body: ScheduleExceptionInput) =>
+    api.post<ApiSuccess<ScheduleException>>("/api/scheduling/exceptions", body),
+
+  /** PATCH /api/scheduling/exceptions/:id — exception edit। */
+  updateScheduleException: (id: string, body: ScheduleExceptionInput) =>
+    api.patch<ApiSuccess<ScheduleException>>(
+      `/api/scheduling/exceptions/${encodeURIComponent(id)}`,
+      body,
+    ),
+
+  /** DELETE /api/scheduling/exceptions/:id — exception মুছে ফেলা। */
+  deleteScheduleException: (id: string) =>
+    api.delete<{ success: true; id: string }>(
+      `/api/scheduling/exceptions/${encodeURIComponent(id)}`,
+    ),
 
   /** GET /api/analytics/operator — verified doctor profile না থাকলে 403। */
   analytics: () => api.get<ApiSuccess<DoctorAnalytics>>("/api/analytics/operator"),

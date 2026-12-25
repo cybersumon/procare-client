@@ -7,6 +7,8 @@ export interface CreateAppointmentInput {
   slotId: string;
   reason: string;
   facilityId?: string;
+  /** Follow-up booking — মূল completed appointment-এর ID (ঐচ্ছিক)। */
+  followUpOf?: string;
 }
 
 /** Backend payment status values (procare-server/src/routes/payment.routes.ts)। */

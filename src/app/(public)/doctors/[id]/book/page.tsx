@@ -42,6 +42,8 @@ export default function DoctorBookingPage() {
 
   const preselectedSlotId = searchParams.get("slotId");
   const preselectedFacilityId = searchParams.get("facilityId");
+  // Follow-up booking reference — checkout পর্যন্ত বহন করি।
+  const followUpOf = searchParams.get("followUpOf");
 
   const [selectedFacilityKey, setSelectedFacilityKey] = useState<string | null>(
     preselectedFacilityId ?? null,
@@ -180,6 +182,7 @@ export default function DoctorBookingPage() {
       reason: reason.trim(),
     });
     if (selectedSlot.facilityId) query.set("facilityId", selectedSlot.facilityId);
+    if (followUpOf) query.set("followUpOf", followUpOf);
     router.push(`/booking/checkout?${query.toString()}`);
   };
 
@@ -266,6 +269,20 @@ export default function DoctorBookingPage() {
           >
             Sign In &amp; Continue
           </Link>
+        </div>
+      ) : null}
+
+      {/* Follow-up booking banner */}
+      {followUpOf ? (
+        <div className="mb-6 flex items-start gap-3 rounded-lg border border-mint-accent bg-soft-mint p-4">
+          <CalendarOff className="mt-0.5 h-5 w-5 shrink-0 text-deep-teal" aria-hidden="true" />
+          <div className="flex flex-col gap-1">
+            <span className="font-sans text-label-lg text-deep-teal">Follow-up booking</span>
+            <span className="font-sans text-body-sm text-on-surface-variant">
+              You are booking a follow-up with the same doctor. Choose a new available slot below;
+              the original visit stays linked to this appointment.
+            </span>
+          </div>
         </div>
       ) : null}
 

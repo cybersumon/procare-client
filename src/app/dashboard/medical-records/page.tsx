@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import {
+  CalendarClock,
   ClipboardCheck,
   Download,
   FileText,
@@ -33,6 +34,13 @@ const CATEGORIES: Array<{ key: RecordCategory; label: string }> = [
 
 function categoryOf(item: ConsultationHistoryItem): Exclude<RecordCategory, "all"> {
   return item.prescriptions.length > 0 ? "prescription" : "summary";
+}
+
+/** Follow-up booking link — মূল doctor ও appointment reference সহ। */
+function followUpHref(item: ConsultationHistoryItem): string | null {
+  if (!item.doctorId) return null;
+  const query = new URLSearchParams({ followUpOf: item.appointmentId });
+  return `/doctors/${item.doctorId}/book?${query.toString()}`;
 }
 
 export default function PatientMedicalRecordsPage() {
@@ -225,6 +233,15 @@ export default function PatientMedicalRecordsPage() {
                       >
                         Preview
                       </button>
+                      {item.followUpDate && followUpHref(item) ? (
+                        <Link
+                          href={followUpHref(item) as string}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-deep-teal px-4 py-1.5 font-sans text-label-md text-deep-teal transition-colors hover:bg-soft-mint"
+                        >
+                          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                          Book Follow-up
+                        </Link>
+                      ) : null}
                       {item.prescriptionStatus === "finalized" ? (
                         <button
                           type="button"
@@ -328,13 +345,23 @@ export default function PatientMedicalRecordsPage() {
                 ) : null}
 
                 {previewItem.followUpDate ? (
-                  <div className="flex flex-col gap-1 rounded-lg bg-background p-4">
+                  <div className="flex flex-col gap-2 rounded-lg bg-background p-4">
                     <span className="font-sans text-label-md text-on-surface-variant">
                       Follow-up date
                     </span>
                     <p className="font-sans text-body-md tabular-nums text-on-surface">
                       {previewItem.followUpDate}
                     </p>
+                    {followUpHref(previewItem) ? (
+                      <Link
+                        href={followUpHref(previewItem) as string}
+                        onClick={() => setPreviewItem(null)}
+                        className="inline-flex w-fit items-center gap-1.5 rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
+                      >
+                        <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                        Book Follow-up with {previewItem.doctorName}
+                      </Link>
+                    ) : null}
                   </div>
                 ) : null}
 

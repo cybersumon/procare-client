@@ -8,7 +8,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PatientStatusPill, appointmentTone } from "@/components/patient/patient-ui";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
-import { doctorApi } from "@/lib/api/doctor";
+import { doctorApi, type ScheduleException } from "@/lib/api/doctor";
 import type { Appointment } from "@/lib/api/types";
 import { formatSlotTime, getAppointmentStatusLabel } from "@/lib/booking";
 import {
@@ -56,8 +56,26 @@ export default function DoctorCalendarPage() {
     retry: false,
   });
 
+  // Leave ও custom-hour exception — calendar-এ চিহ্নিত করার জন্য।
+  const exceptionsQuery = useQuery({
+    queryKey: ["doctor-schedule-exceptions", "calendar", range.from, range.to],
+    queryFn: () => doctorApi.scheduleExceptions({ from: range.from, to: range.to }),
+    retry: false,
+  });
+
   const appointments = useMemo(() => queueQuery.data?.data ?? [], [queueQuery.data]);
   const schedules = useMemo(() => slotsQuery.data?.data ?? [], [slotsQuery.data]);
+  const exceptions = useMemo(() => exceptionsQuery.data?.data ?? [], [exceptionsQuery.data]);
+
+  const exceptionsByDate = useMemo(() => {
+    const map = new Map<string, ScheduleException[]>();
+    for (const exception of exceptions) {
+      const list = map.get(exception.localDate) ?? [];
+      list.push(exception);
+      map.set(exception.localDate, list);
+    }
+    return map;
+  }, [exceptions]);
 
   const appointmentsByDate = useMemo(() => {
     const map = new Map<string, Appointment[]>();
@@ -81,6 +99,7 @@ export default function DoctorCalendarPage() {
 
   const selectedAppointments = appointmentsByDate.get(selectedDate) ?? [];
   const selectedSlots = (slotsByDate.get(selectedDate) ?? []).flatMap((schedule) => schedule.slots);
+  const selectedExceptions = exceptionsByDate.get(selectedDate) ?? [];
 
   const navigate = (direction: -1 | 1) => {
     if (view === "month") setAnchor(addMonths(anchor, direction));
@@ -178,6 +197,10 @@ export default function DoctorCalendarPage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-outline" />
                 Unavailable
               </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-error" />
+                Leave
+              </span>
             </div>
           </div>
 
@@ -234,6 +257,11 @@ export default function DoctorCalendarPage() {
                         {daySlots.filter((slot) => slot.state === "available").length} open
                       </span>
                     ) : null}
+                    {(exceptionsByDate.get(day) ?? []).length > 0 ? (
+                      <span className="rounded border border-error/40 bg-surface px-1 py-0.5 font-sans text-[10px] text-error">
+                        Leave
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -275,6 +303,11 @@ export default function DoctorCalendarPage() {
                         No schedule
                       </span>
                     ) : null}
+                    {(exceptionsByDate.get(day) ?? []).length > 0 ? (
+                      <span className="rounded-lg border border-error/40 bg-surface px-2 py-1.5 font-sans text-label-md text-error">
+                        Leave / exception
+                      </span>
+                    ) : null}
                     {dayAppointments.slice(0, 3).map((appointment) => (
                       <span
                         key={appointment.id}
@@ -306,6 +339,23 @@ export default function DoctorCalendarPage() {
           <h2 className="font-display text-title-lg text-on-surface">
             {formatDoctorDate(selectedDate, { weekday: true, year: true })}
           </h2>
+
+          {selectedExceptions.length > 0 ? (
+            <div className="flex flex-col gap-1.5 rounded-xl border border-error/40 bg-surface p-3">
+              <span className="font-sans text-label-md text-error">Leave / exception</span>
+              {selectedExceptions.map((exception) => (
+                <span key={exception.id} className="font-sans text-body-sm text-on-surface">
+                  {exception.type === "full_day"
+                    ? "Full-day leave"
+                    : exception.type === "partial_day"
+                      ? `Unavailable ${exception.start}–${exception.end}`
+                      : `Custom hours ${exception.start}–${exception.end}`}
+                  {" • "}
+                  {exception.reason}
+                </span>
+              ))}
+            </div>
+          ) : null}
 
           {selectedAppointments.length === 0 && selectedSlots.length === 0 ? (
             <EmptyState
