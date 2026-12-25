@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { SaveDoctorButton } from "@/components/public/save-doctor-button";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { doctorsApi } from "@/lib/api/doctors";
 import { facilitiesApi } from "@/lib/api/facilities";
@@ -306,6 +307,12 @@ export default function DoctorProfilePage() {
           >
             Book Appointment
           </button>
+
+          <SaveDoctorButton
+            doctorId={doctor.id}
+            doctorName={doctor.name}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-outline bg-surface px-6 py-3 font-sans text-label-lg text-on-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
+          />
 
           {!user ? (
             <p className="font-sans text-body-sm text-on-surface-variant">

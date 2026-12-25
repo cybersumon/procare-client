@@ -13,6 +13,13 @@ const PATIENT_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/appointments", title: "My Appointments" },
   { prefix: "/dashboard/consultations", title: "My Consultations" },
   { prefix: "/dashboard/payments", title: "Payments & Receipts" },
+  { prefix: "/dashboard/medical-records", title: "Medical Records" },
+  { prefix: "/dashboard/saved-doctors", title: "Saved Doctors" },
+  { prefix: "/dashboard/notifications", title: "Notifications" },
+  { prefix: "/dashboard/support", title: "Support Center" },
+  { prefix: "/dashboard/profile", title: "My Profile" },
+  { prefix: "/dashboard/settings", title: "Account & Security" },
+  { prefix: "/dashboard/ai-assistant", title: "AI Healthcare Assistant" },
 ];
 
 function resolveTitle(pathname: string): string {

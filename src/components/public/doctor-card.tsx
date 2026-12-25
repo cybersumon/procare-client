@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, MapPin, Star, Stethoscope } from "lucide-react";
 
+import { SaveDoctorButton } from "@/components/public/save-doctor-button";
 import type { PublicDoctor } from "@/lib/api/types";
 import { isOptimizableImage } from "@/lib/media";
 import { formatCurrency } from "@/lib/utils";
@@ -80,6 +81,11 @@ export function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
             Book Appointment
           </Link>
         </div>
+        <SaveDoctorButton
+          doctorId={doctor.id}
+          doctorName={doctor.name}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-outline bg-surface py-2 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
+        />
       </div>
     </article>
   );

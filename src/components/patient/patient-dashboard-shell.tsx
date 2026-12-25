@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,8 @@ import {
 
 import { useAuth } from "@/lib/auth/session";
 import { notificationsApi } from "@/lib/api/patient";
+import { usersApi } from "@/lib/api/users";
+import { isOptimizableImage } from "@/lib/media";
 
 interface PatientNavItem {
   label: string;
@@ -38,21 +41,21 @@ const PATIENT_NAV: PatientNavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "My Appointments", href: "/dashboard/appointments", icon: CalendarDays },
   { label: "Consultations", href: "/dashboard/consultations", icon: Stethoscope },
-  { label: "Medical Records", href: "/dashboard/medical-records", icon: Heart, proposed: true },
+  { label: "Medical Records", href: "/dashboard/medical-records", icon: Heart },
   { label: "Payments & Receipts", href: "/dashboard/payments", icon: Receipt },
-  { label: "Saved Doctors", href: "/dashboard/saved-doctors", icon: Heart, proposed: true },
-  { label: "Notifications", href: "/dashboard/notifications", icon: Bell, proposed: true },
-  { label: "AI Healthcare Assistant", href: "/dashboard/ai-assistant", icon: Sparkles, proposed: true },
-  { label: "Support Center", href: "/dashboard/support", icon: LifeBuoy, proposed: true },
-  { label: "My Profile", href: "/dashboard/profile", icon: User, proposed: true },
-  { label: "Settings", href: "/dashboard/settings", icon: Settings, proposed: true },
+  { label: "Saved Doctors", href: "/dashboard/saved-doctors", icon: Heart },
+  { label: "Notifications", href: "/dashboard/notifications", icon: Bell },
+  { label: "AI Healthcare Assistant", href: "/dashboard/ai-assistant", icon: Sparkles },
+  { label: "Support Center", href: "/dashboard/support", icon: LifeBuoy },
+  { label: "My Profile", href: "/dashboard/profile", icon: User },
+  { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
-const MOBILE_BOTTOM_NAV = [
+const MOBILE_BOTTOM_NAV: PatientNavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Visits", href: "/dashboard/appointments", icon: CalendarDays },
-  { label: "Payments", href: "/dashboard/payments", icon: Receipt },
-  { label: "Profile", href: "/dashboard/profile", icon: User, proposed: true },
+  { label: "Saved", href: "/dashboard/saved-doctors", icon: Heart },
+  { label: "Profile", href: "/dashboard/profile", icon: User },
 ];
 
 function initialsOf(name: string): string {
@@ -87,6 +90,16 @@ export function PatientDashboardShell({
     retry: false,
   });
   const unreadCount = unreadQuery.data?.count ?? 0;
+
+  // Profile avatar/name header-এ দেখাই; profile update হলে query invalidate করে refresh হয়।
+  const profileQuery = useQuery({
+    queryKey: ["user-profile"],
+    queryFn: () => usersApi.profile(),
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const avatarUrl = profileQuery.data?.data.avatarUrl ?? user?.image ?? null;
+  const displayName = profileQuery.data?.data.name ?? user?.name ?? "";
 
   if (!user) return null;
 
@@ -202,11 +215,17 @@ export function PatientDashboardShell({
             </Link>
 
             <div className="flex items-center gap-2 border-l border-outline pl-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-mint-accent bg-soft-mint font-display text-label-lg text-deep-teal">
-                {initialsOf(user.name)}
-              </span>
+              {isOptimizableImage(avatarUrl) ? (
+                <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-mint-accent bg-soft-mint">
+                  <Image src={avatarUrl} alt={displayName} fill sizes="36px" className="object-cover" />
+                </span>
+              ) : (
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-mint-accent bg-soft-mint font-display text-label-lg text-deep-teal">
+                  {initialsOf(displayName)}
+                </span>
+              )}
               <span className="flex flex-col">
-                <span className="font-sans text-label-lg text-on-surface">{user.name}</span>
+                <span className="font-sans text-label-lg text-on-surface">{displayName}</span>
                 <span className="font-sans text-body-sm text-on-surface-variant">Patient</span>
               </span>
             </div>

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { ReceiptButton } from "@/components/booking/receipt-button";
+import { JoinConsultationButton } from "@/components/patient/join-consultation-button";
 import {
   PatientAvatar,
   PatientStatusPill,
@@ -314,6 +315,13 @@ export default function PatientAppointmentDetailsPage() {
           </div>
 
           <div className="flex flex-col gap-2">
+            {appointment.mode === "online" &&
+            ["confirmed", "in_progress"].includes(appointment.status) ? (
+              <JoinConsultationButton
+                appointmentId={appointment.id}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-deep-teal px-5 py-3 font-sans text-label-lg text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-70"
+              />
+            ) : null}
             {isPaid ? (
               <ReceiptButton
                 appointmentId={appointment.id}

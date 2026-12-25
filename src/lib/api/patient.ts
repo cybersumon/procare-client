@@ -1,4 +1,5 @@
-import { api } from "@/lib/api/client";
+import { API_BASE_URL, ApiError, api } from "@/lib/api/client";
+import { getAccessToken } from "@/lib/auth/token";
 import type { ApiPaginated, ApiSuccess, PublicDoctor } from "@/lib/api/types";
 
 /** GET /api/consultations/history item — completed consultation with appointment context। */
@@ -60,6 +61,31 @@ export const consultationsApi = {
     api.post<ApiSuccess<MeetingAccess>>(
       `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/meeting/join`,
     ),
+  /** Clinical note (text/plain) ডাউনলোড — Bearer JWT দরকার, তাই fetch করে Blob। */
+  downloadNotes: async (appointmentId: string): Promise<Blob> => {
+    const send = async (retryOn401: boolean): Promise<Blob> => {
+      const headers = new Headers();
+      const token = await getAccessToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const response = await fetch(
+        `${API_BASE_URL}/api/consultations/appointments/${encodeURIComponent(appointmentId)}/notes`,
+        { method: "GET", headers, credentials: "include" },
+      );
+      if (response.status === 401 && retryOn401) return send(false);
+      if (!response.ok) {
+        let message = "";
+        try {
+          const body = (await response.json()) as { message?: unknown };
+          if (typeof body.message === "string") message = body.message;
+        } catch {
+          // text/plain error body parse না হলে generic message।
+        }
+        throw new ApiError(response.status, message);
+      }
+      return response.blob();
+    };
+    return send(true);
+  },
 };
 
 export const notificationsApi = {
@@ -76,5 +102,75 @@ export const wishlistApi = {
   list: (query: { page?: number; limit?: number } = {}) =>
     api.get<ApiPaginated<PublicDoctor & { favoritedAt: string }>>("/api/wishlist", {
       query: { ...query },
+    }),
+  status: (doctorId: string) =>
+    api.get<{ success: true; isFavorite: boolean }>(
+      `/api/wishlist/${encodeURIComponent(doctorId)}/status`,
+    ),
+  add: (doctorId: string) =>
+    api.post<{ success: true; isFavorite: boolean }>(
+      `/api/wishlist/${encodeURIComponent(doctorId)}`,
+    ),
+  remove: (doctorId: string) =>
+    api.delete<{ success: true; isFavorite: boolean; removed: boolean }>(
+      `/api/wishlist/${encodeURIComponent(doctorId)}`,
+    ),
+};
+
+/** POST /api/contact/tickets — backend শুধু create সমর্থন করে (patient list/detail/reply নেই)। */
+export interface SupportTicketCreateInput {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+export const supportApi = {
+  create: (input: SupportTicketCreateInput, idempotencyKey: string) =>
+    api.post<ApiSuccess<{ ticketReference: string; status: string }>>(
+      "/api/contact/tickets",
+      input,
+      { auth: false, headers: { "Idempotency-Key": idempotencyKey } },
+    ),
+};
+
+/** POST /api/ai/triage — backend AI triage response (Gemini-backed, server-verified)। */
+export interface AiTriageSpecialist {
+  id: string;
+  name: string;
+  specialty: string;
+  clinic: string;
+  city: string;
+  consultationFee: number;
+  averageRating: number | null;
+  reviewCount: number;
+  availableSlots: Array<{
+    slotId: string;
+    localDate: string;
+    start: string;
+    end: string;
+    fee: number;
+    mode: "online" | "in_person";
+  }>;
+}
+
+export interface AiTriageResponse {
+  summary: string;
+  clarificationQuestion: string | null;
+  suggestedDepartment: { name: string; reason: string } | null;
+  departmentReason: string;
+  nextSteps: string[];
+  disclaimer: string;
+  privacyNotice: string;
+  emergency: boolean;
+  specialists: AiTriageSpecialist[];
+  manualSpecialistSearch: { available: boolean; endpoint: string };
+}
+
+export const aiApi = {
+  triage: (symptoms: string) =>
+    api.post<ApiSuccess<AiTriageResponse>>("/api/ai/triage", {
+      symptoms,
+      demoDataConsent: true,
     }),
 };

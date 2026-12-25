@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 
+import { JoinConsultationButton } from "@/components/patient/join-consultation-button";
 import { PatientAvatar, PatientStatusPill, appointmentTone } from "@/components/patient/patient-ui";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -235,7 +236,11 @@ export default function PatientConsultationsPage() {
                   ) : null}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {appointment.mode === "online" &&
+                ["confirmed", "in_progress"].includes(appointment.status) ? (
+                  <JoinConsultationButton appointmentId={appointment.id} />
+                ) : null}
                 <Link
                   href={`/dashboard/appointments/${appointment.id}`}
                   className="rounded-full bg-deep-teal px-5 py-2 font-sans text-label-lg text-on-primary transition-colors hover:bg-primary"
