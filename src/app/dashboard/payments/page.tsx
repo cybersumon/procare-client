@@ -6,12 +6,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Receipt } from "lucide-react";
 
 import { ReceiptButton } from "@/components/booking/receipt-button";
+import { InvoiceDialogButton } from "@/components/financial/invoice-dialog-button";
+import { RefundRequestButton } from "@/components/financial/refund-request-button";
 import { PatientStatusPill, paymentTone } from "@/components/patient/patient-ui";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { appointmentsApi, paymentsApi } from "@/lib/api/appointments";
+import { financialApi } from "@/lib/api/financial";
 import { formatDhakaDateTime, getPaymentStatusLabel } from "@/lib/booking";
+import { REFUND_STATUS_LABELS, refundStatusTone } from "@/lib/financial";
 import { formatCurrency } from "@/lib/utils";
 
 type PaymentFilter = "all" | "paid" | "pending" | "failed" | "cancelled";
@@ -44,6 +48,12 @@ export default function PatientPaymentsPage() {
   const appointmentsQuery = useQuery({
     queryKey: ["patient-appointments", "payments"],
     queryFn: () => appointmentsApi.mine({ limit: 50 }),
+  });
+
+  const refundsQuery = useQuery({
+    queryKey: ["patient-refunds"],
+    queryFn: () => financialApi.myRefunds({ page: 1, limit: 20 }),
+    retry: false,
   });
 
   const appointmentById = useMemo(() => {
@@ -229,20 +239,30 @@ export default function PatientPaymentsPage() {
                           />
                         </td>
                         <td className="px-5 py-4 text-right">
-                          {isPaid ? (
-                            <ReceiptButton
-                              appointmentId={payment.appointmentId}
-                              label="View Receipt"
-                              className="inline-flex items-center gap-1.5 rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary disabled:opacity-70"
-                            />
-                          ) : (
-                            <Link
-                              href={`/dashboard/appointments/${payment.appointmentId}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-outline px-4 py-1.5 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container"
-                            >
-                              View Details
-                            </Link>
-                          )}
+                          <div className="flex items-center justify-end gap-2">
+                            <InvoiceDialogButton appointmentId={payment.appointmentId} />
+                            {isPaid ? (
+                              <>
+                                <RefundRequestButton
+                                  paymentId={payment.id}
+                                  amount={payment.amount}
+                                  currency={payment.currency}
+                                />
+                                <ReceiptButton
+                                  appointmentId={payment.appointmentId}
+                                  label="View Receipt"
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary disabled:opacity-70"
+                                />
+                              </>
+                            ) : (
+                              <Link
+                                href={`/dashboard/appointments/${payment.appointmentId}`}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-outline px-4 py-1.5 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container"
+                              >
+                                View Details
+                              </Link>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -292,6 +312,10 @@ export default function PatientPaymentsPage() {
                       View Details
                     </Link>
                   )}
+                  <InvoiceDialogButton
+                    appointmentId={payment.appointmentId}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-outline px-4 py-2 font-sans text-label-md text-on-surface"
+                  />
                 </article>
               );
             })}
@@ -305,6 +329,39 @@ export default function PatientPaymentsPage() {
           />
         </>
       )}
+
+      {/* Refund status */}
+      {(refundsQuery.data?.data ?? []).length > 0 ? (
+        <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-5">
+          <h2 className="font-display text-title-md text-on-surface">Refund Requests</h2>
+          <div className="flex flex-col gap-2">
+            {(refundsQuery.data?.data ?? []).map((refund) => (
+              <article
+                key={refund.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline bg-background p-3"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-sans text-label-md tabular-nums text-on-surface">
+                    {refund.refundReference}
+                  </span>
+                  <span className="font-sans text-body-sm text-on-surface-variant">
+                    {refund.reason}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-title-md tabular-nums text-on-surface">
+                    {formatCurrency(Number(refund.amount), refund.currency)}
+                  </span>
+                  <PatientStatusPill
+                    label={REFUND_STATUS_LABELS[refund.status]}
+                    tone={refundStatusTone(refund.status)}
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

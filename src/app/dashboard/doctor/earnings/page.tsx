@@ -2,12 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Info, Wallet } from "lucide-react";
+import { toast } from "react-toastify";
+import { Download, Wallet } from "lucide-react";
 
+import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { doctorApi } from "@/lib/api/doctor";
-import { formatMonthLabel } from "@/lib/doctor";
+import { financialApi } from "@/lib/api/financial";
+import { formatMonthLabel, dhakaToday } from "@/lib/doctor";
+import { resolveDateRangePreset } from "@/lib/financial";
 import { formatCurrency } from "@/lib/utils";
 
 type RangeFilter = "3m" | "6m" | "12m" | "all";
@@ -21,12 +25,42 @@ const RANGES: Array<{ key: RangeFilter; label: string; months: number | null }> 
 
 export default function DoctorEarningsPage() {
   const [range, setRange] = useState<RangeFilter>("6m");
+  const [txRange, setTxRange] = useState<"30d" | "90d" | "ytd" | "all">("90d");
+  const [txPage, setTxPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
 
   const analyticsQuery = useQuery({
     queryKey: ["doctor-analytics"],
     queryFn: () => doctorApi.analytics(),
     retry: false,
   });
+
+  const txFilters = useMemo(() => {
+    return resolveDateRangePreset(txRange, dhakaToday());
+  }, [txRange]);
+
+  const transactionsQuery = useQuery({
+    queryKey: ["doctor-transactions", txRange, txPage],
+    queryFn: () =>
+      financialApi.doctorTransactions({
+        ...txFilters,
+        page: txPage,
+        limit: 10,
+      }),
+    retry: false,
+  });
+
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await financialApi.exportDoctorTransactions(txFilters);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const analytics = analyticsQuery.data?.data;
 
@@ -231,29 +265,161 @@ export default function DoctorEarningsPage() {
         </section>
       ) : null}
 
-      {/* Transaction history — unavailable */}
-      <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-title-md text-on-surface">
-            Transaction History &amp; Receipts
-          </h2>
-          <span className="rounded-full border border-outline bg-background px-2.5 py-0.5 font-sans text-label-md text-on-surface-variant">
-            Not available
-          </span>
+      {/* Transaction history */}
+      <section className="flex flex-col gap-4 rounded-xl border border-outline bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-title-md text-on-surface">
+              Verified Transaction History
+            </h2>
+            <p className="font-sans text-body-sm text-on-surface-variant">
+              Gateway-verified consultation payments only. Calculated earnings are not settled
+              payouts.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={txRange}
+              onChange={(event) => {
+                setTxRange(event.target.value as "30d" | "90d" | "ytd" | "all");
+                setTxPage(1);
+              }}
+              aria-label="Transaction date range"
+              className="rounded-full border border-outline bg-surface px-4 py-2 font-sans text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="ytd">Year to date</option>
+              <option value="all">All time</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+              className="inline-flex items-center gap-1.5 rounded-full border border-outline px-4 py-2 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              {exporting ? "Exporting…" : "Export CSV"}
+            </button>
+          </div>
         </div>
-        <div className="flex items-start gap-2 rounded-lg border border-outline bg-background p-4">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-deep-teal" aria-hidden="true" />
-          <p className="font-sans text-body-sm text-on-surface-variant">
-            The backend does not expose a doctor-scoped payment transaction list or receipt download.
-            Payment history endpoints are patient-scoped and cannot be used by doctor accounts. Only
-            the verified aggregate totals above are available.
-          </p>
-        </div>
+
+        {transactionsQuery.data ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+              <span className="font-sans text-label-md text-on-surface-variant">Gross</span>
+              <span className="font-display text-title-md tabular-nums text-on-surface">
+                {formatCurrency(transactionsQuery.data.summary.gross)}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+              <span className="font-sans text-label-md text-on-surface-variant">Commission</span>
+              <span className="font-display text-title-md tabular-nums text-on-surface">
+                {transactionsQuery.data.summary.commissionAvailable
+                  ? formatCurrency(transactionsQuery.data.summary.commission ?? 0)
+                  : "Unavailable"}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+              <span className="font-sans text-label-md text-on-surface-variant">Refunds</span>
+              <span className="font-display text-title-md tabular-nums text-on-surface">
+                {formatCurrency(transactionsQuery.data.summary.refunds ?? 0)}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+              <span className="font-sans text-label-md text-on-surface-variant">Net earnings</span>
+              <span className="font-display text-title-md tabular-nums text-deep-teal">
+                {transactionsQuery.data.summary.commissionAvailable &&
+                transactionsQuery.data.summary.net !== null
+                  ? formatCurrency(transactionsQuery.data.summary.net)
+                  : "Unavailable"}
+              </span>
+            </div>
+          </div>
+        ) : null}
+
+        {transactionsQuery.isLoading ? (
+          <Skeleton className="h-40 w-full rounded-xl" />
+        ) : transactionsQuery.isError ? (
+          <ErrorState
+            message={getApiErrorMessage(transactionsQuery.error)}
+            onRetry={() => void transactionsQuery.refetch()}
+          />
+        ) : (transactionsQuery.data?.data ?? []).length === 0 ? (
+          <EmptyState
+            title="No verified transactions"
+            description="Verified consultation payments in this date range will appear here."
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
+                <thead className="border-b border-outline bg-background">
+                  <tr>
+                    <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                      Booking
+                    </th>
+                    <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                      Transaction
+                    </th>
+                    <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                      Amount
+                    </th>
+                    <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                      Commission
+                    </th>
+                    <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                      Net
+                    </th>
+                    <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                      Verified
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline">
+                  {(transactionsQuery.data?.data ?? []).map((tx) => (
+                    <tr key={tx.id}>
+                      <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface">
+                        {tx.bookingReference ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface-variant">
+                        {tx.tranId ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface">
+                        {formatCurrency(tx.amount, tx.currency)}
+                      </td>
+                      <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface-variant">
+                        {tx.commission
+                          ? formatCurrency(tx.commission.commissionMinor / 100, tx.currency)
+                          : "Unavailable"}
+                      </td>
+                      <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-deep-teal">
+                        {tx.commission
+                          ? formatCurrency(tx.commission.netMinor / 100, tx.currency)
+                          : formatCurrency(tx.amount, tx.currency)}
+                      </td>
+                      <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface-variant">
+                        {tx.validatedAt ? new Date(tx.validatedAt).toLocaleDateString() : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination
+              page={txPage}
+              limit={transactionsQuery.data?.limit ?? 10}
+              total={transactionsQuery.data?.total ?? 0}
+              onPageChange={setTxPage}
+            />
+          </>
+        )}
+
         <div className="flex items-start gap-2 rounded-lg border border-outline bg-background p-4">
           <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-deep-teal" aria-hidden="true" />
           <p className="font-sans text-body-sm text-on-surface-variant">
-            Payouts, balances, commissions and refunds are not supported by the current backend and
-            are not shown.
+            Net earnings are calculated from verified payments and commission snapshots. They are
+            not settled payouts — no payout record exists in the system.
           </p>
         </div>
       </section>

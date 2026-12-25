@@ -3,13 +3,15 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Info, Wallet } from "lucide-react";
+import { toast } from "react-toastify";
+import { Download, Info, Wallet } from "lucide-react";
 
 import { PatientStatusPill, appointmentTone, paymentTone } from "@/components/patient/patient-ui";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { operatorFacilitiesApi } from "@/lib/api/facilities";
+import { financialApi } from "@/lib/api/financial";
 import { operatorApi } from "@/lib/api/operator";
 import { useAuth } from "@/lib/auth/session";
 import {
@@ -46,6 +48,9 @@ export default function OperatorPaymentsPage() {
   const [facilityId, setFacilityId] = useState("");
   const [range, setRange] = useState<RangeFilter>("this_month");
   const [page, setPage] = useState(1);
+  const [txStatus, setTxStatus] = useState("");
+  const [txPage, setTxPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
 
   const facilitiesQuery = useQuery({
     queryKey: ["operator-facilities"],
@@ -81,6 +86,33 @@ export default function OperatorPaymentsPage() {
     enabled: Boolean(activeFacilityId),
     retry: false,
   });
+
+  // Facility-scoped verified transaction ledger (backend membership যাচাই করে)।
+  const transactionsQuery = useQuery({
+    queryKey: ["operator-facility-transactions", activeFacilityId, from, to, txStatus, txPage],
+    queryFn: () =>
+      financialApi.facilityTransactions(activeFacilityId, {
+        from,
+        to,
+        ...(txStatus ? { status: txStatus } : {}),
+        page: txPage,
+        limit: 10,
+      }),
+    enabled: Boolean(activeFacilityId),
+    retry: false,
+  });
+
+  const handleExport = async () => {
+    if (!activeFacilityId || exporting) return;
+    setExporting(true);
+    try {
+      await financialApi.exportFacilityTransactions(activeFacilityId, { from, to });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   if (user && user.role !== "operator") {
     return <ErrorState message="This page is available to facility operators only." />;
@@ -295,9 +327,8 @@ export default function OperatorPaymentsPage() {
             <div className="flex items-start gap-2 rounded-lg border border-outline bg-background px-3 py-2">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
               <span className="font-sans text-body-sm text-on-surface-variant">
-                Transaction-level payment records (gateway reference, payment method, receipt
-                download) are not exposed to operators by the backend. Only appointment-level
-                payment status is shown.
+                Appointment-level payment status is shown here. The facility transaction ledger
+                below lists gateway-verified transactions for this facility only.
               </span>
             </div>
 
@@ -436,6 +467,138 @@ export default function OperatorPaymentsPage() {
                 </div>
 
                 <Pagination page={page} limit={limit} total={total} onPageChange={setPage} />
+              </>
+            )}
+          </section>
+
+          {/* Facility transaction ledger */}
+          <section className="flex flex-col gap-4 rounded-xl border border-outline bg-surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-title-md text-on-surface">
+                  Facility Transaction Ledger
+                </h2>
+                <p className="font-sans text-body-sm text-on-surface-variant">
+                  Verified revenue, refunds and net for {activeFacility?.name ?? "this facility"}.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={txStatus}
+                  onChange={(event) => {
+                    setTxStatus(event.target.value);
+                    setTxPage(1);
+                  }}
+                  aria-label="Filter transactions by payment status"
+                  className="rounded-full border border-outline bg-surface px-4 py-2 font-sans text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">All statuses</option>
+                  <option value="paid">Verified</option>
+                  <option value="initiated">Pending</option>
+                  <option value="failed">Failed</option>
+                  <option value="cancelled">Cancelled</option>
+                  <option value="review">Needs review</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void handleExport()}
+                  disabled={exporting}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-outline px-4 py-2 font-sans text-label-md text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {exporting ? "Exporting…" : "Export CSV"}
+                </button>
+              </div>
+            </div>
+
+            {transactionsQuery.data ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+                  <span className="font-sans text-label-md text-on-surface-variant">Gross</span>
+                  <span className="font-display text-title-md tabular-nums text-on-surface">
+                    {formatCurrency(transactionsQuery.data.summary.gross)}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+                  <span className="font-sans text-label-md text-on-surface-variant">Refunds</span>
+                  <span className="font-display text-title-md tabular-nums text-on-surface">
+                    {formatCurrency(transactionsQuery.data.summary.refunds ?? 0)}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 rounded-lg border border-outline bg-background p-3">
+                  <span className="font-sans text-label-md text-on-surface-variant">Net</span>
+                  <span className="font-display text-title-md tabular-nums text-deep-teal">
+                    {formatCurrency(transactionsQuery.data.summary.net)}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {transactionsQuery.isLoading ? (
+              <Skeleton className="h-40 w-full rounded-xl" />
+            ) : transactionsQuery.isError ? (
+              <ErrorState
+                message={getApiErrorMessage(transactionsQuery.error)}
+                onRetry={() => void transactionsQuery.refetch()}
+              />
+            ) : (transactionsQuery.data?.data ?? []).length === 0 ? (
+              <EmptyState
+                title="No transactions in this range"
+                description="Facility transactions will appear here once payments exist."
+              />
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left">
+                    <thead className="border-b border-outline bg-background">
+                      <tr>
+                        <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                          Booking
+                        </th>
+                        <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                          Transaction
+                        </th>
+                        <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                          Amount
+                        </th>
+                        <th className="px-4 py-3 font-sans text-label-md text-on-surface-variant">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline">
+                      {(transactionsQuery.data?.data ?? []).map((tx) => (
+                        <tr key={tx.id}>
+                          <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface">
+                            {tx.bookingReference ?? "—"}
+                          </td>
+                          <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface-variant">
+                            {tx.tranId ?? "—"}
+                          </td>
+                          <td className="px-4 py-3 font-sans text-body-sm tabular-nums text-on-surface">
+                            {formatCurrency(tx.amount, tx.currency)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <PatientStatusPill
+                              label={
+                                tx.paymentStatus
+                                  ? getPaymentStatusLabel(tx.paymentStatus)
+                                  : "No record"
+                              }
+                              tone={paymentTone(tx.paymentStatus ?? undefined)}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Pagination
+                  page={txPage}
+                  limit={transactionsQuery.data?.limit ?? 10}
+                  total={transactionsQuery.data?.total ?? 0}
+                  onPageChange={setTxPage}
+                />
               </>
             )}
           </section>

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Info, Search } from "lucide-react";
 
 import { PatientStatusPill } from "@/components/patient/patient-ui";
+import { InvoiceDialogButton } from "@/components/financial/invoice-dialog-button";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
@@ -248,12 +249,20 @@ export default function AdminPaymentsPage() {
                       {formatDhakaDateTime(transaction.createdAt)}
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <Link
-                        href={`/dashboard/admin/payments/${transaction.id}`}
-                        className="inline-flex whitespace-nowrap rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
-                      >
-                        Inspect
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        {transaction.appointmentId ? (
+                          <InvoiceDialogButton
+                            appointmentId={transaction.appointmentId}
+                            label="Invoice"
+                          />
+                        ) : null}
+                        <Link
+                          href={`/dashboard/admin/payments/${transaction.id}`}
+                          className="inline-flex whitespace-nowrap rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
+                        >
+                          Inspect
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -299,6 +308,12 @@ export default function AdminPaymentsPage() {
                   >
                     Inspect
                   </Link>
+                  {transaction.appointmentId ? (
+                    <InvoiceDialogButton
+                      appointmentId={transaction.appointmentId}
+                      label="Invoice"
+                    />
+                  ) : null}
                 </div>
               </article>
             ))}

@@ -86,6 +86,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     heading: "Financial & Operations",
     items: [
       { label: "Payments & Transactions", href: "/dashboard/admin/payments", icon: Wallet },
+      { label: "Financial Management", href: "/dashboard/admin/finance", icon: Wallet },
       { label: "Analytics & Reports", href: "/dashboard/admin/analytics", icon: BarChart3 },
       { label: "Reviews & Moderation", href: "/dashboard/admin/reviews", icon: Star },
       { label: "Support Center", href: "/dashboard/admin/support-tickets", icon: MessageSquare },

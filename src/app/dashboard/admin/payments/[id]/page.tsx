@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import { PatientStatusPill } from "@/components/patient/patient-ui";
+import { InvoiceDialogButton } from "@/components/financial/invoice-dialog-button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { adminTransactionsApi } from "@/lib/api/admin";
@@ -233,8 +234,23 @@ export default function AdminPaymentDetailsPage() {
             <div className="flex items-start gap-2 rounded-lg border border-outline bg-background px-4 py-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-deep-teal" aria-hidden="true" />
               <span className="font-sans text-body-sm text-on-surface-variant">
-                Refunds and manual reconciliation actions are not supported by the current backend.
+                Refund review and reconciliation actions are managed from Financial Management.
+                Reconciliation never bypasses gateway verification.
               </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard/admin/finance"
+                className="inline-flex rounded-full bg-deep-teal px-4 py-1.5 font-sans text-label-md text-on-primary transition-colors hover:bg-primary"
+              >
+                Open Financial Management
+              </Link>
+              {transaction.appointmentId ? (
+                <InvoiceDialogButton
+                  appointmentId={transaction.appointmentId}
+                  label="View Invoice"
+                />
+              ) : null}
             </div>
           </section>
         </aside>
