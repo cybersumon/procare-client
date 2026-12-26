@@ -107,6 +107,16 @@ export interface MeetingAccess {
   expiresAt: string;
 }
 
+/** Waiting room readiness — room URL/token কখনো এখানে আসে না। */
+export interface MeetingStatus {
+  appointmentId: string;
+  mode: "online" | "in_person";
+  appointmentStatus: string;
+  readiness: "not_started" | "preparing" | "ready" | "closed";
+  canJoin: boolean;
+  canStart: boolean;
+}
+
 export const consultationsApi = {
   history: (query: { page?: number; limit?: number } = {}) =>
     api.get<ApiPaginated<ConsultationHistoryItem>>("/api/consultations/history", {
@@ -123,6 +133,11 @@ export const consultationsApi = {
   joinMeeting: (appointmentId: string) =>
     api.post<ApiSuccess<MeetingAccess>>(
       `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/meeting/join`,
+    ),
+  /** Waiting room readiness — room URL/token ছাড়া শুধু অবস্থা। */
+  meetingStatus: (appointmentId: string) =>
+    api.get<ApiSuccess<MeetingStatus>>(
+      `/api/consultations/appointments/${encodeURIComponent(appointmentId)}/meeting/status`,
     ),
   /** Clinical note (text/plain) ডাউনলোড — Bearer JWT দরকার, তাই fetch করে Blob। */
   downloadNotes: async (appointmentId: string): Promise<Blob> => {

@@ -270,13 +270,13 @@ export function HeroDoctorCarousel({ doctors }: { doctors: PublicDoctor[] }) {
                       href={`/doctors/${active.id}`}
                       aria-label={`View ${active.name} profile`}
                       title="View Profile"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/30 text-deep-teal backdrop-blur transition-all duration-200 hover:border-mint-accent hover:bg-white/45 hover:shadow-[0_0_14px_rgb(153_246_228_/_0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/30 text-deep-teal backdrop-blur transition-all duration-200 hover:border-mint-accent hover:bg-white/45 hover:shadow-[0_0_14px_rgb(153_246_228/0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <UserRound className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <Link
                       href={`/doctors/${active.id}/book`}
-                      className="flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-deep-teal px-3 font-sans text-label-sm text-on-primary transition-all duration-200 hover:bg-primary hover:shadow-[0_0_14px_rgb(153_246_228_/_0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      className="flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-deep-teal px-3 font-sans text-label-sm text-on-primary transition-all duration-200 hover:bg-primary hover:shadow-[0_0_14px_rgb(153_246_228/0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       Book Appointment
                     </Link>

@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { FacilityCard } from "@/components/public/facility-card";
+import { DiagnosticDiscovery } from "@/components/clinical/diagnostic-discovery";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
@@ -39,6 +40,8 @@ export default function FacilitiesPage() {
   const [sort, setSort] = useState<"name_asc" | "newest">("name_asc");
   const [page, setPage] = useState(1);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Tab — existing page-এ diagnostic test discovery যোগ করি (নতুন page নয়)।
+  const [tab, setTab] = useState<"facilities" | "diagnostics">("facilities");
 
   const query: PublicFacilityQuery = {
     page,
@@ -172,6 +175,43 @@ export default function FacilitiesPage() {
           specialists.
         </p>
       </div>
+
+      {/* Tab switch — facilities vs diagnostic tests */}
+      <div
+        role="tablist"
+        aria-label="Facility directory sections"
+        className="mb-6 flex w-fit items-center gap-1 rounded-full border border-outline bg-surface p-1"
+      >
+        {(
+          [
+            { key: "facilities", label: "Facilities" },
+            { key: "diagnostics", label: "Diagnostic Tests" },
+          ] as const
+        ).map((item) => {
+          const active = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.key)}
+              className={`rounded-full px-4 py-2 font-sans text-label-md transition-colors ${
+                active
+                  ? "bg-deep-teal text-on-primary"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "diagnostics" ? (
+        <DiagnosticDiscovery />
+      ) : (
+        <>
 
       {/* Search bar */}
       <div className="mb-6 rounded-xl border border-outline bg-surface p-3 shadow-soft">
@@ -355,6 +395,8 @@ export default function FacilitiesPage() {
           </div>
         </div>
       ) : null}
+        </>
+      )}
     </div>
   );
 }

@@ -1,31 +1,32 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Star, Stethoscope } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarClock, Star, Stethoscope } from "lucide-react";
 
 import { isPreviewRecord } from "@/components/homepage/homepage-preview";
+import { DoctorAvatar } from "@/components/public/doctor-avatar";
 import type { PublicDoctor } from "@/lib/api/types";
-import { isOptimizableImage } from "@/lib/media";
+import { formatLocalDate, formatSlotTime } from "@/lib/booking";
 import { formatCurrency } from "@/lib/utils";
 
 const MAX_FEATURED = 6;
 
-function DoctorImage({ doctor }: { doctor: PublicDoctor }) {
-  if (isOptimizableImage(doctor.avatarUrl)) {
-    return (
-      <Image
-        src={doctor.avatarUrl}
-        alt={doctor.name}
-        fill
-        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-        className="object-cover object-top transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
-      />
-    );
-  }
-  return (
-    <div className="flex h-full w-full items-center justify-center bg-surface-container text-primary">
-      <Stethoscope className="h-12 w-12" aria-hidden="true" />
-    </div>
-  );
+/** আসন্ন slot-এর তারিখ/সময় Asia/Dhaka-তে — schedule না থাকলে null। */
+function formatNextAvailable(nextAvailableAt?: string | null): string | null {
+  if (!nextAvailableAt) return null;
+  const date = new Date(nextAvailableAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const localDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+  const localTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+  return `${formatLocalDate(localDate, { weekday: true })} • ${formatSlotTime(localTime)}`;
 }
 
 /**
@@ -90,7 +91,12 @@ export function FeaturedSpecialists({ doctors }: { doctors: PublicDoctor[] }) {
                 >
                   <div>
                     <div className="relative h-72 overflow-hidden bg-surface-container">
-                      <DoctorImage doctor={doctor} />
+                      <DoctorAvatar
+                        name={doctor.name}
+                        avatarUrl={doctor.avatarUrl}
+                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                        className="transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                      />
                       {doctor.verifiedBadge ? (
                         <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1 font-sans text-label-sm text-deep-teal shadow-soft backdrop-blur">
                           <BadgeCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -121,6 +127,20 @@ export function FeaturedSpecialists({ doctors }: { doctors: PublicDoctor[] }) {
                       {locationLine ? (
                         <p className="pt-1 text-body-sm text-on-surface-variant">{locationLine}</p>
                       ) : null}
+                      {/* প্রকৃত schedule থেকে আসা availability — অনুমান নয়। */}
+                      {(() => {
+                        const nextAvailable = formatNextAvailable(doctor.nextAvailableAt);
+                        return nextAvailable ? (
+                          <p className="inline-flex items-center gap-1.5 pt-1 font-sans text-label-md text-deep-teal">
+                            <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            Next available: {nextAvailable}
+                          </p>
+                        ) : (
+                          <p className="pt-1 font-sans text-label-md text-on-surface-variant">
+                            No upcoming slots published
+                          </p>
+                        );
+                      })()}
                     </div>
                   </div>
 

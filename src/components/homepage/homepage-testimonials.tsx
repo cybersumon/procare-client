@@ -10,7 +10,7 @@ export function HomepageTestimonials({ testimonials }: { testimonials: HomepageT
   if (testimonials.length === 0) return null;
 
   return (
-    <section className="bg-surface py-14 md:py-22">
+    <section className="bg-surface py-14 md:py-section-lg">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="mb-8 flex flex-col gap-1">
           <h2 className="font-display text-headline-lg-mobile text-on-surface md:text-headline-lg">

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { CalendarX, RefreshCw, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 import {
   PatientAvatar,
@@ -25,6 +25,7 @@ import {
   getPaymentStatusLabel,
 } from "@/lib/booking";
 import { formatCurrency } from "@/lib/utils";
+import { useNow } from "@/lib/use-now";
 
 type StatusFilter = "all" | "upcoming" | "pending" | "completed" | "cancelled";
 
@@ -92,7 +93,8 @@ export default function PatientAppointmentsPage() {
   });
 
   const allAppointments = appointmentsQuery.data?.data ?? [];
-  const now = Date.now();
+  // Render-এ `Date.now()` impure; তাই external store hook থেকে সময় নেওয়া হয়।
+  const now = useNow();
 
   const visibleAppointments = allAppointments.filter((appointment) => {
     if (filter === "upcoming") {

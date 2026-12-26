@@ -13,6 +13,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { InstantConsultationPanel } from "@/components/clinical/instant-consultation-panel";
 import { PatientStatusPill, appointmentTone } from "@/components/patient/patient-ui";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
@@ -470,6 +471,9 @@ export default function DoctorOverviewPage() {
               </div>
             ) : null}
           </section>
+
+          {/* Instant consultation — doctor-controlled availability ও incoming requests */}
+          <InstantConsultationPanel />
 
           {/* Quick actions */}
           <section className="flex flex-col gap-2 rounded-xl border border-outline bg-surface p-5">

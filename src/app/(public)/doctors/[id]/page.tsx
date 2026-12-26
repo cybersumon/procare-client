@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -11,16 +10,17 @@ import {
   ChevronRight,
   MapPin,
   Star,
-  Stethoscope,
+  Video,
 } from "lucide-react";
 
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { DoctorAvatar } from "@/components/public/doctor-avatar";
 import { SaveDoctorButton } from "@/components/public/save-doctor-button";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { doctorsApi } from "@/lib/api/doctors";
 import { facilitiesApi } from "@/lib/api/facilities";
 import { useAuth } from "@/lib/auth/session";
-import { isOptimizableImage } from "@/lib/media";
+import { formatLocalDate, formatSlotTime } from "@/lib/booking";
 import { formatCurrency } from "@/lib/utils";
 
 export default function DoctorProfilePage() {
@@ -35,6 +35,8 @@ export default function DoctorProfilePage() {
 
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(preselectedSlotId);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  // Consultation mode filter — একই profile-এ online ও in-person দুটোই থাকলে আলাদা করে দেখার সুযোগ।
+  const [modeFilter, setModeFilter] = useState<"all" | "online" | "in_person">("all");
 
   const doctorQuery = useQuery({
     queryKey: ["doctor-profile", doctorId],
@@ -54,11 +56,31 @@ export default function DoctorProfilePage() {
     enabled: Boolean(preselectedFacilityId),
   });
 
-  const slots = slotsQuery.data?.data ?? [];
+  const slots = useMemo(() => slotsQuery.data?.data ?? [], [slotsQuery.data]);
   const selectedSlot = useMemo(
     () => slotsQuery.data?.data.find((slot) => slot.slotId === selectedSlotId) ?? null,
     [slotsQuery.data, selectedSlotId],
   );
+
+  // কোন mode-গুলোতে আসন্ন slot আছে — না থাকলে filter দেখাই না।
+  const availableModes = useMemo(() => {
+    const modes = new Set<"online" | "in_person">();
+    for (const slot of slots) modes.add(slot.mode);
+    return modes;
+  }, [slots]);
+
+  const visibleSlots = useMemo(
+    () => (modeFilter === "all" ? slots : slots.filter((slot) => slot.mode === modeFilter)),
+    [slots, modeFilter],
+  );
+
+  // Mode filter বদলালে অদৃশ্য হয়ে যাওয়া নির্বাচিত slot clear করি।
+  const handleModeFilterChange = (next: "all" | "online" | "in_person") => {
+    setModeFilter(next);
+    if (selectedSlot && next !== "all" && selectedSlot.mode !== next) {
+      setSelectedSlotId(null);
+    }
+  };
 
   const effectiveFacilityId = selectedSlot?.facilityId ?? preselectedFacilityId ?? undefined;
 
@@ -124,22 +146,14 @@ export default function DoctorProfilePage() {
           {/* Hero card */}
           <section className="flex flex-col gap-5 rounded-xl border border-outline bg-surface p-5 shadow-soft sm:flex-row sm:items-start sm:p-6">
             <div className="relative mx-auto shrink-0 sm:mx-0">
-              {isOptimizableImage(doctor.avatarUrl) ? (
-                <div className="relative h-56 w-44 overflow-hidden rounded-xl bg-surface-container">
-                  <Image
-                    src={doctor.avatarUrl}
-                    alt={doctor.name}
-                    fill
-                    priority
-                    sizes="176px"
-                    className="object-cover object-top"
-                  />
-                </div>
-              ) : (
-                <div className="flex h-56 w-44 items-center justify-center rounded-xl bg-surface-container text-primary">
-                  <Stethoscope className="h-12 w-12" aria-hidden="true" />
-                </div>
-              )}
+              <div className="relative h-56 w-44 overflow-hidden rounded-xl bg-surface-container">
+                <DoctorAvatar
+                  name={doctor.name}
+                  avatarUrl={doctor.avatarUrl}
+                  priority
+                  sizes="176px"
+                />
+              </div>
               {doctor.verifiedBadge ? (
                 <span className="absolute -bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-outline bg-soft-mint px-3 py-1 font-sans text-label-sm text-deep-teal shadow-soft">
                   <BadgeCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -213,10 +227,16 @@ export default function DoctorProfilePage() {
 
           {/* Available slots */}
           <section className="flex flex-col gap-4 rounded-xl border border-outline bg-surface p-5 sm:p-6">
-            <h2 className="flex items-center gap-2 font-display text-title-lg text-on-surface">
-              <CalendarClock className="h-5 w-5 text-primary" aria-hidden="true" />
-              Available appointment slots
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-display text-title-lg text-on-surface">
+                <CalendarClock className="h-5 w-5 text-primary" aria-hidden="true" />
+                Available appointment slots
+              </h2>
+              <span className="font-sans text-body-sm text-on-surface-variant">
+                Bangladesh Standard Time (BST)
+              </span>
+            </div>
+
             {slotsQuery.isLoading ? (
               <Skeleton className="h-24 w-full" />
             ) : slotsQuery.isError ? (
@@ -227,31 +247,91 @@ export default function DoctorProfilePage() {
             ) : slots.length === 0 ? (
               <EmptyState title="No available slots" description="Please check back later." />
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {slots.map((slot) => {
-                  const active = slot.slotId === selectedSlotId;
-                  return (
-                    <button
-                      key={slot.slotId}
-                      type="button"
-                      onClick={() => setSelectedSlotId(slot.slotId)}
-                      aria-pressed={active}
-                      className={`rounded-xl border p-4 text-left text-sm transition-colors ${
-                        active
-                          ? "border-primary bg-soft-mint"
-                          : "border-outline bg-background hover:border-primary"
-                      }`}
-                    >
-                      <p className="font-sans font-medium text-on-surface">
-                        {slot.localDate} · {slot.start}–{slot.end}
-                      </p>
-                      <p className="font-sans text-body-sm text-on-surface-variant">
-                        {slot.mode === "online" ? "Online" : "In-Person"} · {formatCurrency(slot.fee)}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
+              <>
+                {/* একাধিক mode থাকলে filter দেখাই — একই দিনে দুটোই থাকতে পারে। */}
+                {availableModes.size > 1 ? (
+                  <div
+                    role="group"
+                    aria-label="Filter slots by consultation mode"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {(
+                      [
+                        { key: "all", label: "All modes" },
+                        { key: "online", label: "Online" },
+                        { key: "in_person", label: "In-person" },
+                      ] as const
+                    ).map((option) => {
+                      const active = modeFilter === option.key;
+                      return (
+                        <button
+                          key={option.key}
+                          type="button"
+                          onClick={() => handleModeFilterChange(option.key)}
+                          aria-pressed={active}
+                          className={`rounded-full border px-3.5 py-1.5 font-sans text-label-md transition-colors ${
+                            active
+                              ? "border-deep-teal bg-soft-mint text-deep-teal"
+                              : "border-outline bg-background text-on-surface-variant hover:border-primary"
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {visibleSlots.length === 0 ? (
+                  <p className="rounded-lg border border-outline bg-background px-4 py-3 font-sans text-body-sm text-on-surface-variant">
+                    No {modeFilter === "online" ? "online" : "in-person"} slots available right now.
+                    Choose another mode.
+                  </p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {visibleSlots.map((slot) => {
+                      const active = slot.slotId === selectedSlotId;
+                      return (
+                        <button
+                          key={slot.slotId}
+                          type="button"
+                          onClick={() => setSelectedSlotId(slot.slotId)}
+                          aria-pressed={active}
+                          className={`flex flex-col gap-1 rounded-xl border p-4 text-left transition-colors ${
+                            active
+                              ? "border-2 border-deep-teal bg-soft-mint"
+                              : "border-outline bg-background hover:border-primary"
+                          }`}
+                        >
+                          <span className="font-sans text-label-md text-on-surface-variant">
+                            {formatLocalDate(slot.localDate, { weekday: true, year: true })}
+                          </span>
+                          <span className="font-display text-title-md tabular-nums text-on-surface">
+                            {formatSlotTime(slot.start)} – {formatSlotTime(slot.end)}
+                          </span>
+                          <span className="inline-flex flex-wrap items-center gap-2 font-sans text-body-sm text-on-surface-variant">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-label-sm ${
+                                slot.mode === "online"
+                                  ? "bg-soft-mint text-deep-teal"
+                                  : "bg-surface-container text-on-surface-variant"
+                              }`}
+                            >
+                              {slot.mode === "online" ? (
+                                <Video className="h-3 w-3" aria-hidden="true" />
+                              ) : (
+                                <MapPin className="h-3 w-3" aria-hidden="true" />
+                              )}
+                              {slot.mode === "online" ? "Online" : "In-person"}
+                            </span>
+                            <span className="tabular-nums">{formatCurrency(slot.fee)}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </section>
         </div>
@@ -289,8 +369,18 @@ export default function DoctorProfilePage() {
             <span className="font-sans text-label-sm text-on-surface-variant">Selected slot</span>
             <span className="font-sans font-medium text-on-surface">
               {selectedSlot
-                ? `${selectedSlot.localDate} · ${selectedSlot.start}–${selectedSlot.end}`
+                ? `${formatLocalDate(selectedSlot.localDate, { weekday: true })} · ${formatSlotTime(selectedSlot.start)} – ${formatSlotTime(selectedSlot.end)}`
                 : "No slot selected"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 text-sm">
+            <span className="font-sans text-label-sm text-on-surface-variant">Consultation mode</span>
+            <span className="font-sans font-medium text-on-surface">
+              {selectedSlot
+                ? selectedSlot.mode === "online"
+                  ? "Online video consultation"
+                  : "In-person visit"
+                : "—"}
             </span>
           </div>
 

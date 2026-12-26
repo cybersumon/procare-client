@@ -374,7 +374,7 @@ export default function HomePage() {
       ) : null}
 
       {/* How it works */}
-      <section className="border-t border-outline bg-surface py-14 md:py-section-lg">
+      <section id="how-it-works" className="border-t border-outline bg-surface py-14 md:py-section-lg">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="mb-8 max-w-2xl">
             <h2 className="mb-1 text-balance font-display text-headline-lg-mobile text-on-surface md:text-headline-lg">

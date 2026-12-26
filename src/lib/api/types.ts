@@ -67,6 +67,10 @@ export interface PublicDoctor {
   averageRating: number | null;
   reviewCount: number;
   verifiedBadge: boolean;
+  /** সবচেয়ে কাছের আসন্ন available slot (ISO) — schedule না থাকলে null। */
+  nextAvailableAt?: string | null;
+  /** যে mode-গুলোতে আসন্ন slot আছে — প্রকৃত schedule থেকে। */
+  availableModes?: Array<"online" | "in_person">;
   createdAt: string;
   updatedAt: string;
 }

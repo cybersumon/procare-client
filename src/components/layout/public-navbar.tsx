@@ -1,23 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, HeartPulse, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronDown,
+  HeartPulse,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  UserRound,
+  X,
+} from "lucide-react";
 
 import { useAuth } from "@/lib/auth/session";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 
 // Homepage section anchors — যেকোনো পেজ থেকে কাজ করার জন্য "/#..." ফর্ম ব্যবহার করি।
 const PUBLIC_LINKS = [
-  { href: "/#featured-doctors", label: "Find Doctors" },
-  { href: "/#featured-facilities", label: "Hospitals & Clinics" },
-  { href: "/#specialties", label: "Specialties" },
-  { href: "/#why-procare", label: "About" },
+  { href: "/doctors", label: "Find Specialists" },
+  { href: "/facilities", label: "Clinics & Departments" },
+  { href: "/#how-it-works", label: "How It Works" },
+  { href: "/dashboard/ai-assistant", label: "AI Health Assistant" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "P";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 export function PublicNavbar() {
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const { user, isLoading, logout } = useAuth();
+
+  // Dropdown-এর বাইরে click করলে বা Escape চাপলে বন্ধ হয়।
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointer = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [menuOpen]);
 
   return (
     <div className="pointer-events-none sticky top-0 z-50 px-4 pt-3 md:px-6 md:pt-4">
@@ -29,7 +71,7 @@ export function PublicNavbar() {
           <span className="font-display text-title-lg tracking-tight">ProCare</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-5 xl:flex" aria-label="Main navigation">
           {PUBLIC_LINKS.map((link) => (
             <Link
               key={link.href}
@@ -43,24 +85,79 @@ export function PublicNavbar() {
 
         <div className="hidden shrink-0 items-center gap-2 md:flex">
           {isLoading ? null : user ? (
-            <>
-              <span className="hidden whitespace-nowrap font-sans text-label-md text-secondary-text xl:inline">
-                {user.name} · {ROLE_LABELS[user.role]}
-              </span>
-              <Link
-                href="/dashboard"
-                className="whitespace-nowrap rounded-full border border-outline bg-surface px-4 py-2 font-sans text-label-lg text-on-surface transition-colors hover:bg-surface-container"
-              >
-                Dashboard
-              </Link>
+            <div className="relative" ref={menuRef}>
               <button
                 type="button"
-                onClick={() => void logout()}
-                className="whitespace-nowrap rounded-full px-4 py-2 font-sans text-label-lg text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setMenuOpen((value) => !value)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 rounded-full border border-outline bg-surface px-2 py-1.5 pr-3 font-sans text-label-lg text-on-surface transition-colors hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Logout
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-mint-accent bg-soft-mint font-display text-label-md text-deep-teal">
+                  {initialsOf(user.name)}
+                </span>
+                <span className="hidden max-w-32 truncate lg:inline">{user.name}</span>
+                <span className="hidden rounded-full bg-soft-mint px-2 py-0.5 font-sans text-label-md text-deep-teal xl:inline">
+                  {ROLE_LABELS[user.role]}
+                </span>
+                <ChevronDown className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
               </button>
-            </>
+
+              {menuOpen ? (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-12 z-50 flex w-56 flex-col overflow-hidden rounded-xl border border-outline bg-surface p-1 shadow-elevated"
+                >
+                  <div className="flex flex-col gap-0.5 border-b border-outline px-3 py-2">
+                    <span className="truncate font-sans text-label-lg text-on-surface">
+                      {user.name}
+                    </span>
+                    <span className="font-sans text-label-md text-on-surface-variant">
+                      {ROLE_LABELS[user.role]}
+                    </span>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 font-sans text-body-sm text-on-surface hover:bg-surface-container"
+                  >
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/dashboard/appointments"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 font-sans text-body-sm text-on-surface hover:bg-surface-container"
+                  >
+                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                    My Appointments
+                  </Link>
+                  <Link
+                    href="/dashboard/profile"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 font-sans text-body-sm text-on-surface hover:bg-surface-container"
+                  >
+                    <UserRound className="h-4 w-4" aria-hidden="true" />
+                    Profile Settings
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void logout();
+                    }}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-left font-sans text-body-sm text-error hover:bg-error/10"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Logout
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ) : (
             <>
               <Link

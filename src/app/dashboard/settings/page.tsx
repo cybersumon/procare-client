@@ -70,7 +70,7 @@ function describeUserAgent(userAgent: string | null | undefined): string {
 
 export default function PatientSecuritySettingsPage() {
   const queryClient = useQueryClient();
-  const { user, logout, refresh } = useAuth();
+  const { user, logout } = useAuth();
 
   const [form, setForm] = useState<PasswordFormState>({
     currentPassword: "",

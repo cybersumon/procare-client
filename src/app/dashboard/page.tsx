@@ -36,6 +36,7 @@ import {
   getPaymentStatusLabel,
 } from "@/lib/booking";
 import { formatCurrency } from "@/lib/utils";
+import { useNow } from "@/lib/use-now";
 
 /** Non-patient role-এর আগের overview (অপরিবর্তিত আচরণ)। */
 function NonPatientOverview({ role, name }: { role: "doctor" | "operator" | "admin"; name: string }) {
@@ -134,6 +135,8 @@ function PatientOverview({ name }: { name: string }) {
     queryFn: () => wishlistApi.list({ limit: 3 }),
     retry: false,
   });
+  // Hook সবসময় একই ক্রমে চলতে হবে — early return-এর আগেই ডাকা হয়েছে।
+  const now = useNow();
 
   const isLoading =
     appointmentsQuery.isLoading || paymentsQuery.isLoading || consultationsQuery.isLoading;
@@ -171,7 +174,6 @@ function PatientOverview({ name }: { name: string }) {
   const notifications = notificationsQuery.data?.data ?? [];
   const savedDoctors = wishlistQuery.data?.data ?? [];
 
-  const now = Date.now();
   const upcoming = appointments
     .filter(
       (appointment) =>

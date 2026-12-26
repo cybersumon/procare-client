@@ -41,7 +41,7 @@ export function FeaturedFacilities({ facilities }: { facilities: Facility[] }) {
   const visible = facilities.slice(0, MAX_FEATURED);
 
   return (
-    <section id="featured-facilities" className="bg-background py-14 md:py-22">
+    <section id="featured-facilities" className="bg-background py-14 md:py-section-lg">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1">

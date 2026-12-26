@@ -38,9 +38,8 @@ export default function PatientSavedDoctorsPage() {
     onError: (error) => toast.error(getApiErrorMessage(error)),
   });
 
-  const doctors = wishlistQuery.data?.data ?? [];
-
   const visible = useMemo(() => {
+    const doctors = wishlistQuery.data?.data ?? [];
     if (!search.trim()) return doctors;
     const needle = search.trim().toLowerCase();
     return doctors.filter((doctor) =>
@@ -48,7 +47,7 @@ export default function PatientSavedDoctorsPage() {
         .toLowerCase()
         .includes(needle),
     );
-  }, [doctors, search]);
+  }, [wishlistQuery.data, search]);
 
   return (
     <div className="flex flex-col gap-6">

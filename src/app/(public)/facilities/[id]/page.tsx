@@ -12,7 +12,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Star,
   Stethoscope,
 } from "lucide-react";
 

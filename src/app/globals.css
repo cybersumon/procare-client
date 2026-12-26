@@ -166,6 +166,23 @@ body {
   font-family: var(--font-sans);
 }
 
+/*
+ * Sticky dashboard header-এর নিচে anchor/scroll target ঢাকা না পড়ার জন্য।
+ * Header উচ্চতা ~56px (mobile) ও ~60px (desktop); নিরাপদ margin রাখা হয়েছে।
+ */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/* iOS safe-area — bottom navigation ও modal footer যেন home indicator-এ না চাপে। */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-bottom-offset {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* Responsive display typography — mobile-এ horizontal overflow এড়াতে clamp। */
 .text-display-responsive {
   font-family: var(--font-display);

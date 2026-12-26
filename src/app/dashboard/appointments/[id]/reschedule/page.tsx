@@ -26,6 +26,7 @@ import {
   formatSlotTime,
 } from "@/lib/booking";
 import { formatCurrency } from "@/lib/utils";
+import { useNow } from "@/lib/use-now";
 
 export default function PatientReschedulePage() {
   const params = useParams<{ id: string }>();
@@ -52,6 +53,9 @@ export default function PatientReschedulePage() {
     enabled: Boolean(appointment?.doctorId),
   });
 
+  // Render-এ `Date.now()` impure; external store hook থেকে সময় নেওয়া হয়।
+  const now = useNow();
+
   // Backend reschedule নিয়ম: একই doctor, একই mode ও একই fee-র available slot দরকার।
   const eligibleSlots = useMemo(() => {
     if (!appointment) return [];
@@ -60,9 +64,9 @@ export default function PatientReschedulePage() {
         slot.slotId !== appointment.slotId &&
         slot.mode === appointment.mode &&
         slot.fee === appointment.fee &&
-        new Date(slot.startAt).getTime() > Date.now(),
+        new Date(slot.startAt).getTime() > now,
     );
-  }, [slotsQuery.data, appointment]);
+  }, [slotsQuery.data, appointment, now]);
 
   const dates = useMemo(
     () => Array.from(new Set(eligibleSlots.map((slot) => slot.localDate))).sort(),

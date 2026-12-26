@@ -169,7 +169,7 @@ export default function AdminSupportTicketDetailsPage() {
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
           <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-5 lg:p-6">
             <h2 className="font-display text-title-lg text-on-surface">Ticket Message</h2>
-            <p className="whitespace-pre-wrap break-words font-sans text-body-md text-on-surface">
+            <p className="whitespace-pre-wrap wrap-break-word font-sans text-body-md text-on-surface">
               {ticket.message}
             </p>
           </section>

@@ -38,7 +38,7 @@ function getSpecialtyIcon(specialty: string) {
 export function SpecialtyGrid({ specialties }: { specialties: HomepageSpecialty[] }) {
   if (specialties.length === 0) {
     return (
-      <section id="specialties" className="border-y border-outline bg-surface py-14 md:py-22">
+      <section id="specialties" className="border-y border-outline bg-surface py-14 md:py-section-lg">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <h2 className="font-display text-headline-lg-mobile text-on-surface md:text-headline-lg">
             Medical specialties
@@ -52,7 +52,7 @@ export function SpecialtyGrid({ specialties }: { specialties: HomepageSpecialty[
   }
 
   return (
-    <section id="specialties" className="border-y border-outline bg-surface py-14 md:py-22">
+    <section id="specialties" className="border-y border-outline bg-surface py-14 md:py-section-lg">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-4">

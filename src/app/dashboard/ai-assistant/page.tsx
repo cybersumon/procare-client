@@ -245,7 +245,7 @@ export default function PatientAiAssistantPage() {
         </div>
 
         {/* Messages */}
-        <div className="flex min-h-[320px] flex-1 flex-col gap-4 p-4 lg:p-6">
+        <div className="flex min-h-80 flex-1 flex-col gap-4 p-4 lg:p-6">
           <div className="flex max-w-2xl items-start gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-deep-teal text-on-primary">
               <Sparkles className="h-4 w-4" aria-hidden="true" />

@@ -374,7 +374,7 @@ export default function AdminFacilityDetailPage() {
                           <span className="font-sans text-label-sm text-on-surface-variant">
                             {row.label} — current
                           </span>
-                          <span className="break-words font-sans text-body-sm text-on-surface">
+                          <span className="wrap-break-word font-sans text-body-sm text-on-surface">
                             {row.original}
                           </span>
                         </div>
@@ -382,7 +382,7 @@ export default function AdminFacilityDetailPage() {
                           <span className="font-sans text-label-sm text-on-surface-variant">
                             {row.label} — proposed
                           </span>
-                          <span className="break-words font-sans text-body-sm font-semibold text-deep-teal">
+                          <span className="wrap-break-word font-sans text-body-sm font-semibold text-deep-teal">
                             {row.proposed}
                           </span>
                         </div>

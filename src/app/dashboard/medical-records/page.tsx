@@ -15,6 +15,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
+import { HealthTimeline } from "@/components/clinical/health-timeline";
+import { DiagnosticBookingsPanel } from "@/components/clinical/diagnostic-bookings-panel";
 import { MedicalDocumentsPanel } from "@/components/clinical/medical-documents-panel";
 import { PrescriptionPrintView } from "@/components/clinical/prescription-print";
 import { PatientAvatar, PatientStatusPill } from "@/components/patient/patient-ui";
@@ -115,6 +117,12 @@ export default function PatientMedicalRecordsPage() {
       </div>
 
       <MedicalDocumentsPanel />
+
+      {/* Diagnostic bookings — existing page-এ যোগ করা হয়েছে (নতুন page/nav নয়)। */}
+      <DiagnosticBookingsPanel />
+
+      {/* Unified health timeline — authorized existing records একত্রে */}
+      <HealthTimeline />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-1">

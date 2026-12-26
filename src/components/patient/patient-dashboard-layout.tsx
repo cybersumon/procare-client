@@ -76,6 +76,7 @@ const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/dashboard/admin/notifications", title: "Notifications" },
   { prefix: "/dashboard/admin/audit-logs", title: "Audit Logs" },
   { prefix: "/dashboard/admin/system-health", title: "System Health" },
+  { prefix: "/dashboard/admin/storage", title: "Storage Management" },
   { prefix: "/dashboard/admin/settings", title: "Platform Settings" },
   { prefix: "/dashboard/admin/profile", title: "Admin Profile" },
 ];

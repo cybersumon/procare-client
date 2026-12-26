@@ -18,6 +18,7 @@ import {
   formatSlotTime,
   getAppointmentStatusLabel,
 } from "@/lib/booking";
+import { useNow } from "@/lib/use-now";
 
 type ConsultationFilter = "all" | "upcoming" | "completed" | "cancelled";
 
@@ -45,8 +46,9 @@ export default function PatientConsultationsPage() {
 
   const appointments = appointmentsQuery.data?.data ?? [];
   const history = historyQuery.data?.data ?? [];
+  // Render-এ `Date.now()` impure; external store hook থেকে সময় নেওয়া হয়।
+  const now = useNow();
 
-  const now = Date.now();
   const upcoming = appointments
     .filter(
       (appointment) =>
@@ -92,14 +94,17 @@ export default function PatientConsultationsPage() {
   const hasAnyResult =
     visibleUpcoming.length > 0 || visibleHistory.length > 0 || visibleCancelled.length > 0;
 
+  // `upcoming`/`cancelled` array-এর length-ই যথেষ্ট; array নিজে dependency নয়।
+  const upcomingCount = upcoming.length;
+  const cancelledCount = cancelled.length;
   const counts = useMemo(
     () => ({
-      all: upcoming.length + completedCount + cancelled.length,
-      upcoming: upcoming.length,
+      all: upcomingCount + completedCount + cancelledCount,
+      upcoming: upcomingCount,
       completed: completedCount,
-      cancelled: cancelled.length,
+      cancelled: cancelledCount,
     }),
-    [upcoming.length, completedCount, cancelled.length],
+    [upcomingCount, completedCount, cancelledCount],
   );
 
   return (

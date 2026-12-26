@@ -232,7 +232,7 @@ export default function AdminChangeRequestDetailsPage() {
                     <span className="font-sans text-label-md text-on-surface-variant">
                       {row.label}
                     </span>
-                    <span className="break-words font-sans text-body-sm text-on-surface">
+                    <span className="wrap-break-word font-sans text-body-sm text-on-surface">
                       {row.original}
                     </span>
                   </div>
@@ -252,7 +252,7 @@ export default function AdminChangeRequestDetailsPage() {
                   className="flex flex-col gap-0.5 rounded-lg border border-mint-accent bg-soft-mint px-4 py-3"
                 >
                   <span className="font-sans text-label-md text-deep-teal">{row.label}</span>
-                  <span className="break-words font-sans text-body-sm font-semibold text-deep-teal">
+                  <span className="wrap-break-word font-sans text-body-sm font-semibold text-deep-teal">
                     {row.proposed}
                   </span>
                 </div>

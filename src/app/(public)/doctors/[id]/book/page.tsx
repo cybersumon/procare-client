@@ -50,6 +50,8 @@ export default function DoctorBookingPage() {
   );
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(preselectedSlotId);
+  // Consultation mode filter — একই দিনে online ও in-person দুটোই থাকলে আলাদা করে দেখার সুযোগ।
+  const [modeFilter, setModeFilter] = useState<"all" | "online" | "in_person">("all");
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -124,9 +126,23 @@ export default function DoctorBookingPage() {
   }, [selectedDate, dates]);
 
   const dateSlots = useMemo(
-    () => facilitySlots.filter((slot) => slot.localDate === effectiveDate),
-    [facilitySlots, effectiveDate],
+    () =>
+      facilitySlots.filter(
+        (slot) =>
+          slot.localDate === effectiveDate &&
+          (modeFilter === "all" || slot.mode === modeFilter),
+      ),
+    [facilitySlots, effectiveDate, modeFilter],
   );
+
+  // নির্বাচিত দিনে কোন mode আছে — না থাকলে filter দেখাই না।
+  const availableModes = useMemo(() => {
+    const modes = new Set<"online" | "in_person">();
+    for (const slot of facilitySlots) {
+      if (slot.localDate === effectiveDate) modes.add(slot.mode);
+    }
+    return modes;
+  }, [facilitySlots, effectiveDate]);
 
   const selectedSlot = useMemo(
     () => slots.find((slot) => slot.slotId === selectedSlotId) ?? null,
@@ -142,6 +158,7 @@ export default function DoctorBookingPage() {
   const handleFacilityChange = (key: string) => {
     setSelectedFacilityKey(key);
     setSelectedDate(null);
+    setModeFilter("all");
     if (selectedSlot && facilityKeyOf(selectedSlot.facilityId) !== key) {
       setSelectedSlotId(null);
     }
@@ -149,7 +166,16 @@ export default function DoctorBookingPage() {
 
   const handleDateChange = (date: string) => {
     setSelectedDate(date);
+    setModeFilter("all");
     if (selectedSlot && selectedSlot.localDate !== date) {
+      setSelectedSlotId(null);
+    }
+  };
+
+  // Mode filter বদলালে অদৃশ্য হয়ে যাওয়া নির্বাচিত slot clear করি — নাহলে summary-তে ভুল slot থেকে যায়।
+  const handleModeFilterChange = (next: "all" | "online" | "in_person") => {
+    setModeFilter(next);
+    if (selectedSlot && next !== "all" && selectedSlot.mode !== next) {
       setSelectedSlotId(null);
     }
   };
@@ -436,7 +462,7 @@ export default function DoctorBookingPage() {
                         type="button"
                         onClick={() => handleDateChange(date)}
                         aria-pressed={active}
-                        className={`flex min-w-[92px] shrink-0 flex-col items-center gap-1 rounded-lg border p-3 transition-colors ${
+                        className={`flex min-w-23 shrink-0 flex-col items-center gap-1 rounded-lg border p-3 transition-colors ${
                           active
                             ? "border-2 border-deep-teal bg-soft-mint/60"
                             : "border-outline bg-background hover:border-primary"
@@ -464,6 +490,47 @@ export default function DoctorBookingPage() {
                   })}
                 </div>
 
+                {/* একই দিনে দুই mode থাকলে filter দেখাই */}
+                {availableModes.size > 1 ? (
+                  <div
+                    role="group"
+                    aria-label="Filter slots by consultation mode"
+                    className="flex flex-wrap gap-2 pt-1"
+                  >
+                    {(
+                      [
+                        { key: "all", label: "All modes" },
+                        { key: "online", label: "Online" },
+                        { key: "in_person", label: "In-person" },
+                      ] as const
+                    ).map((option) => {
+                      const active = modeFilter === option.key;
+                      return (
+                        <button
+                          key={option.key}
+                          type="button"
+                          onClick={() => handleModeFilterChange(option.key)}
+                          aria-pressed={active}
+                          className={`rounded-full border px-3.5 py-1.5 font-sans text-label-md transition-colors ${
+                            active
+                              ? "border-deep-teal bg-soft-mint text-deep-teal"
+                              : "border-outline bg-background text-on-surface-variant hover:border-primary"
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {dateSlots.length === 0 ? (
+                  <p className="rounded-lg border border-outline bg-background px-4 py-3 font-sans text-body-sm text-on-surface-variant">
+                    No {modeFilter === "online" ? "online" : "in-person"} slots on this date.
+                    Choose another mode or date.
+                  </p>
+                ) : null}
+
                 <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
                   {dateSlots.map((slot) => {
                     const active = slot.slotId === selectedSlotId;
@@ -473,13 +540,23 @@ export default function DoctorBookingPage() {
                         type="button"
                         onClick={() => setSelectedSlotId(slot.slotId)}
                         aria-pressed={active}
-                        className={`rounded-md border px-3 py-2.5 font-sans text-label-lg tabular-nums transition-colors ${
+                        className={`flex flex-col items-center gap-0.5 rounded-md border px-3 py-2.5 font-sans transition-colors ${
                           active
                             ? "border-2 border-deep-teal bg-deep-teal text-on-primary"
                             : "border-outline bg-background text-on-surface hover:border-primary"
                         }`}
                       >
-                        {formatSlotTime(slot.start)}
+                        <span className="text-label-lg tabular-nums">
+                          {formatSlotTime(slot.start)}
+                        </span>
+                        {/* Consultation mode — online না in-person তা আগেই স্পষ্ট করি */}
+                        <span
+                          className={`text-body-sm ${
+                            active ? "text-mint-accent" : "text-on-surface-variant"
+                          }`}
+                        >
+                          {slot.mode === "online" ? "Online" : "In-person"}
+                        </span>
                       </button>
                     );
                   })}
@@ -610,6 +687,16 @@ export default function DoctorBookingPage() {
                 {selectedSlot
                   ? `${formatLocalDate(selectedSlot.localDate)} • ${formatSlotTime(selectedSlot.start)}`
                   : "Select a slot"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-sans text-body-sm text-on-surface-variant">Consultation Mode</span>
+              <span className="text-right font-sans text-label-lg text-on-surface">
+                {selectedSlot
+                  ? selectedSlot.mode === "online"
+                    ? "Online video consultation"
+                    : "In-person visit"
+                  : "—"}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">

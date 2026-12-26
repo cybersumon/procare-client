@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import { ArrowLeft, Building2, Clock, Info, MapPin, Phone, Stethoscope } from "lucide-react";
 
 import { FormField } from "@/components/ui/form-field";
+import { OperatorDiagnosticManager } from "@/components/clinical/operator-diagnostic-manager";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { operatorFacilitiesApi } from "@/lib/api/facilities";
@@ -36,6 +37,8 @@ export default function OperatorFacilityManagementPage() {
   const queryClient = useQueryClient();
   const [changes, setChanges] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  // Tab — existing page-এ diagnostic service management যোগ করি (নতুন page নয়)।
+  const [tab, setTab] = useState<"profile" | "diagnostics">("profile");
 
   const facilityQuery = useQuery({
     queryKey: ["operator-facility", facilityId],
@@ -141,6 +144,43 @@ export default function OperatorFacilityManagementPage() {
           Facility Management
         </h1>
       </div>
+
+      {/* Tab switch — profile vs diagnostic services */}
+      <div
+        role="tablist"
+        aria-label="Facility management sections"
+        className="flex w-fit items-center gap-1 rounded-full border border-outline bg-surface p-1"
+      >
+        {(
+          [
+            { key: "profile", label: "Profile & Change Requests" },
+            { key: "diagnostics", label: "Diagnostic Services" },
+          ] as const
+        ).map((item) => {
+          const active = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.key)}
+              className={`rounded-full px-4 py-2 font-sans text-label-md transition-colors ${
+                active
+                  ? "bg-deep-teal text-on-primary"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "diagnostics" ? (
+        <OperatorDiagnosticManager facilityId={facilityId} />
+      ) : (
+        <>
 
       {/* Pending change request banner */}
       {pendingRequests.length > 0 ? (
@@ -527,6 +567,8 @@ export default function OperatorFacilityManagementPage() {
           change request workflow above.
         </span>
       </div>
+        </>
+      )}
     </div>
   );
 }

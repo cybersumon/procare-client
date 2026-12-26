@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -38,32 +38,27 @@ function initialsOf(name: string): string {
     .join("");
 }
 
-export default function PatientProfilePage() {
+/**
+ * Editable profile form — server profile থেকে initial state নেয়।
+ * Parent `key` দিয়ে remount করে, তাই effect-এ setState ছাড়াই server মান
+ * প্রতিফলিত হয় (React Compiler-এর set-state-in-effect নিয়ম মেনে)।
+ */
+function ProfileFormFields({
+  profile,
+  onSaved,
+}: {
+  profile: { name: string; email: string; phone: string | null; bio: string | null };
+  onSaved: () => void;
+}) {
   const queryClient = useQueryClient();
-  const { user, refresh } = useAuth();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { refresh } = useAuth();
 
-  const [form, setForm] = useState<ProfileFormState>({ name: "", phone: "", bio: "" });
-  const [errors, setErrors] = useState<ProfileFormErrors>({});
-  const [savedBanner, setSavedBanner] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const profileQuery = useQuery({
-    queryKey: ["user-profile"],
-    queryFn: () => usersApi.profile(),
+  const [form, setForm] = useState<ProfileFormState>({
+    name: profile.name ?? "",
+    phone: profile.phone ?? "",
+    bio: profile.bio ?? "",
   });
-
-  const profile = profileQuery.data?.data;
-
-  // Server profile লোড হলে form initialize করি (একবার, user edit না হারাতে)।
-  useEffect(() => {
-    if (!profile) return;
-    setForm({
-      name: profile.name ?? "",
-      phone: profile.phone ?? "",
-      bio: profile.bio ?? "",
-    });
-  }, [profile]);
+  const [errors, setErrors] = useState<ProfileFormErrors>({});
 
   const updateMutation = useMutation({
     mutationFn: () =>
@@ -74,29 +69,11 @@ export default function PatientProfilePage() {
       }),
     onSuccess: () => {
       toast.success("Profile changes saved.");
-      setSavedBanner(true);
+      onSaved();
       void queryClient.invalidateQueries({ queryKey: ["user-profile"] });
       void refresh();
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
-  });
-
-  const uploadMutation = useMutation({
-    mutationFn: (file: File) => usersApi.uploadAvatar(file),
-    onSuccess: () => {
-      toast.success("Profile photo updated.");
-      setUploadError(null);
-      void queryClient.invalidateQueries({ queryKey: ["user-profile"] });
-      void refresh();
-    },
-    onError: (error) => {
-      const message = getApiErrorMessage(error);
-      setUploadError(message);
-      toast.error(message);
-    },
-    onSettled: () => {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
   });
 
   const validate = (): boolean => {
@@ -115,22 +92,122 @@ export default function PatientProfilePage() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    setSavedBanner(false);
     if (updateMutation.isPending) return;
     if (!validate()) return;
     updateMutation.mutate();
   };
 
   const handleReset = () => {
-    if (!profile) return;
     setForm({
       name: profile.name ?? "",
       phone: profile.phone ?? "",
       bio: profile.bio ?? "",
     });
     setErrors({});
-    setSavedBanner(false);
   };
+
+  return (
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
+      <FormField id="profile-name" label="Full Name" error={errors.name} required>
+        <Input
+          id="profile-name"
+          value={form.name}
+          onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+          aria-invalid={Boolean(errors.name)}
+          maxLength={100}
+        />
+      </FormField>
+
+      <FormField id="profile-email" label="Email Address" hint="Email cannot be changed here.">
+        <Input id="profile-email" type="email" value={profile.email} readOnly disabled />
+      </FormField>
+
+      <FormField id="profile-phone" label="Phone Number" error={errors.phone}>
+        <Input
+          id="profile-phone"
+          type="tel"
+          value={form.phone}
+          onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
+          placeholder="+880 1712-345678"
+          aria-invalid={Boolean(errors.phone)}
+          maxLength={20}
+        />
+      </FormField>
+
+      <FormField id="profile-bio" label="About / Bio" error={errors.bio}>
+        <Input
+          id="profile-bio"
+          value={form.bio}
+          onChange={(event) => setForm((prev) => ({ ...prev, bio: event.target.value }))}
+          placeholder="Optional short note"
+          aria-invalid={Boolean(errors.bio)}
+          maxLength={500}
+        />
+      </FormField>
+
+      <div className="flex flex-col-reverse gap-2 border-t border-outline pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-end">
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={updateMutation.isPending}
+          className="rounded-full border border-outline px-5 py-2.5 font-sans text-label-lg text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60"
+        >
+          Reset
+        </button>
+        <button
+          type="submit"
+          disabled={updateMutation.isPending}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-deep-teal px-5 py-2.5 font-sans text-label-lg text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {updateMutation.isPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Saving…</span>
+            </>
+          ) : (
+            <>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              <span>Save Changes</span>
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function PatientProfilePage() {
+  const queryClient = useQueryClient();
+  const { user, refresh } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [savedBanner, setSavedBanner] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const profileQuery = useQuery({
+    queryKey: ["user-profile"],
+    queryFn: () => usersApi.profile(),
+  });
+
+  const profile = profileQuery.data?.data;
+
+  const uploadMutation = useMutation({
+    mutationFn: (file: File) => usersApi.uploadAvatar(file),
+    onSuccess: () => {
+      toast.success("Profile photo updated.");
+      setUploadError(null);
+      void queryClient.invalidateQueries({ queryKey: ["user-profile"] });
+      void refresh();
+    },
+    onError: (error) => {
+      const message = getApiErrorMessage(error);
+      setUploadError(message);
+      toast.error(message);
+    },
+    onSettled: () => {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    },
+  });
 
   const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -253,72 +330,11 @@ export default function PatientProfilePage() {
         </div>
 
         {/* Editable fields — backend-supported only */}
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
-          <FormField id="profile-name" label="Full Name" error={errors.name} required>
-            <Input
-              id="profile-name"
-              value={form.name}
-              onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-              aria-invalid={Boolean(errors.name)}
-              maxLength={100}
-            />
-          </FormField>
-
-          <FormField id="profile-email" label="Email Address" hint="Email cannot be changed here.">
-            <Input id="profile-email" type="email" value={profile.email} readOnly disabled />
-          </FormField>
-
-          <FormField id="profile-phone" label="Phone Number" error={errors.phone}>
-            <Input
-              id="profile-phone"
-              type="tel"
-              value={form.phone}
-              onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
-              placeholder="+880 1712-345678"
-              aria-invalid={Boolean(errors.phone)}
-              maxLength={20}
-            />
-          </FormField>
-
-          <FormField id="profile-bio" label="About / Bio" error={errors.bio}>
-            <Input
-              id="profile-bio"
-              value={form.bio}
-              onChange={(event) => setForm((prev) => ({ ...prev, bio: event.target.value }))}
-              placeholder="Optional short note"
-              aria-invalid={Boolean(errors.bio)}
-              maxLength={500}
-            />
-          </FormField>
-
-          <div className="flex flex-col-reverse gap-2 border-t border-outline pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-end">
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={updateMutation.isPending}
-              className="rounded-full border border-outline px-5 py-2.5 font-sans text-label-lg text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60"
-            >
-              Reset
-            </button>
-            <button
-              type="submit"
-              disabled={updateMutation.isPending}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-deep-teal px-5 py-2.5 font-sans text-label-lg text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {updateMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4" aria-hidden="true" />
-                  <span>Save Changes</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+        <ProfileFormFields
+          key={`${profile.name}-${profile.phone ?? ""}-${profile.bio ?? ""}`}
+          profile={profile}
+          onSaved={() => setSavedBanner(true)}
+        />
       </section>
     </div>
   );

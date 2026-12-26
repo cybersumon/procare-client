@@ -29,6 +29,20 @@ const FEE_RANGES = [
   { key: "above1500", label: "Above ৳1,500", minFee: 1500, maxFee: undefined },
 ] as const;
 
+/** অভিজ্ঞতা ফিল্টার — backend `minExperience` (experienceYears >= মান)। */
+const EXPERIENCE_RANGES = [
+  { key: "5", label: "5+ years", minExperience: 5 },
+  { key: "10", label: "10+ years", minExperience: 10 },
+  { key: "15", label: "15+ years", minExperience: 15 },
+] as const;
+
+/** আসন্ন available slot আছে কিনা — প্রকৃত schedule ডেটা থেকে। */
+const AVAILABILITY_OPTIONS = [
+  { key: "any", label: "Any availability" },
+  { key: "online", label: "Online consultation" },
+  { key: "in_person", label: "In-person visit" },
+] as const;
+
 const SORT_OPTIONS: Array<{ value: NonNullable<PublicDoctorQuery["sort"]>; label: string }> = [
   { value: "newest", label: "Recommended" },
   { value: "fee_asc", label: "Fee: Low to High" },
@@ -42,11 +56,15 @@ export default function DoctorsPage() {
   const [specialty, setSpecialty] = useState(searchParams.get("specialty") ?? "");
   const [city, setCity] = useState(searchParams.get("city") ?? "");
   const [feeKey, setFeeKey] = useState<string>("");
+  const [experienceKey, setExperienceKey] = useState<string>("");
+  const [availability, setAvailability] = useState<string>("");
   const [sort, setSort] = useState<NonNullable<PublicDoctorQuery["sort"]>>("newest");
   const [page, setPage] = useState(1);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const feeRange = FEE_RANGES.find((range) => range.key === feeKey);
+  const experienceRange = EXPERIENCE_RANGES.find((range) => range.key === experienceKey);
+  const availabilityOption = AVAILABILITY_OPTIONS.find((option) => option.key === availability);
 
   const query: PublicDoctorQuery = {
     page,
@@ -56,6 +74,8 @@ export default function DoctorsPage() {
     city: city.trim() || undefined,
     minFee: feeRange?.minFee,
     maxFee: feeRange?.maxFee,
+    minExperience: experienceRange?.minExperience,
+    availability: availabilityOption?.key,
     sort,
   };
 
@@ -73,6 +93,16 @@ export default function DoctorsPage() {
     city ? { key: "city", label: city, clear: () => update(setCity)("") } : null,
     specialty ? { key: "specialty", label: specialty, clear: () => update(setSpecialty)("") } : null,
     feeRange ? { key: "fee", label: feeRange.label, clear: () => update(setFeeKey)("") } : null,
+    experienceRange
+      ? { key: "experience", label: experienceRange.label, clear: () => update(setExperienceKey)("") }
+      : null,
+    availabilityOption
+      ? {
+          key: "availability",
+          label: availabilityOption.label,
+          clear: () => update(setAvailability)(""),
+        }
+      : null,
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   const resetAll = () => {
@@ -80,6 +110,8 @@ export default function DoctorsPage() {
     setSpecialty("");
     setCity("");
     setFeeKey("");
+    setExperienceKey("");
+    setAvailability("");
     setSort("newest");
     setPage(1);
   };
@@ -135,6 +167,42 @@ export default function DoctorsPage() {
                 className="accent-primary"
               />
               {item}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-outline pt-3">
+        <span className="font-sans text-label-md text-on-surface">Experience</span>
+        <div className="flex flex-col gap-1.5">
+          {EXPERIENCE_RANGES.map((range) => (
+            <label key={range.key} className="flex items-center gap-2 font-sans text-body-sm text-on-surface">
+              <input
+                type="radio"
+                name="doctor-experience-filter"
+                checked={experienceKey === range.key}
+                onChange={() => update(setExperienceKey)(range.key)}
+                className="accent-primary"
+              />
+              {range.label}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-outline pt-3">
+        <span className="font-sans text-label-md text-on-surface">Availability</span>
+        <div className="flex flex-col gap-1.5">
+          {AVAILABILITY_OPTIONS.map((option) => (
+            <label key={option.key} className="flex items-center gap-2 font-sans text-body-sm text-on-surface">
+              <input
+                type="radio"
+                name="doctor-availability-filter"
+                checked={availability === option.key}
+                onChange={() => update(setAvailability)(option.key)}
+                className="accent-primary"
+              />
+              {option.label}
             </label>
           ))}
         </div>

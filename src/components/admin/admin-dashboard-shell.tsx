@@ -13,6 +13,7 @@ import {
   Building2,
   CalendarDays,
   ChevronRight,
+  Database,
   FileDiff,
   HeartPulse,
   LayoutDashboard,
@@ -104,6 +105,7 @@ const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { label: "Notifications", href: "/dashboard/admin/notifications", icon: Bell },
       { label: "Audit Logs", href: "/dashboard/admin/audit-logs", icon: ScrollText },
       { label: "System Health", href: "/dashboard/admin/system-health", icon: Activity },
+      { label: "Storage Management", href: "/dashboard/admin/storage", icon: Database },
       { label: "Platform Settings", href: "/dashboard/admin/settings", icon: Settings2 },
       { label: "My Profile", href: "/dashboard/admin/profile", icon: UserRound },
     ],
@@ -372,14 +374,18 @@ export function AdminDashboardShell({
           </div>
         ) : null}
 
-        <main className="flex-1 px-4 pb-24 pt-4 lg:px-6 lg:pb-8 lg:pt-6">
+        {/*
+          Mobile-এ bottom nav fixed; তাই main-এ safe-area সহ bottom padding রাখা হয়েছে
+          যাতে শেষ কনটেন্ট বা action button nav-এর নিচে ঢাকা না পড়ে।
+        */}
+        <main className="safe-bottom-offset flex-1 px-4 pt-4 lg:px-6 lg:pb-8 lg:pt-6">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">{children}</div>
         </main>
 
         {/* Mobile bottom nav */}
         <nav
           aria-label="Mobile bottom navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-outline bg-surface/95 px-2 py-2 backdrop-blur-md lg:hidden"
+          className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-outline bg-surface/95 px-2 py-2 backdrop-blur-md lg:hidden"
         >
           {MOBILE_BOTTOM_NAV.map((item) => {
             const Icon = item.icon;

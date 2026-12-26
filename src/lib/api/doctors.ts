@@ -34,6 +34,10 @@ export interface PublicDoctorQuery {
   city?: string;
   minFee?: number;
   maxFee?: number;
+  /** ন্যূনতম অভিজ্ঞতা (বছর)। */
+  minExperience?: number;
+  /** আসন্ন available slot আছে কিনা — online / in_person / যেকোনো। */
+  availability?: "any" | "online" | "in_person";
   sort?: "newest" | "fee_asc" | "fee_desc" | "rating_desc";
 }
 
