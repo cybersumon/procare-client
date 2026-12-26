@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
+import { SharedMedicalDocuments } from "@/components/clinical/shared-medical-documents";
 import { PatientStatusPill, appointmentTone } from "@/components/patient/patient-ui";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { getApiErrorMessage } from "@/lib/api/client";
@@ -235,6 +236,11 @@ export default function DoctorPatientDetailsPage() {
                 ))}
             </div>
           </div>
+
+          {/* Shared medical documents — patient-এর explicit share করা ফাইল */}
+          {activeAppointment ? (
+            <SharedMedicalDocuments patientId={patientId} appointmentId={activeAppointment.id} />
+          ) : null}
 
           {/* Consultation history */}
           <div className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-5">

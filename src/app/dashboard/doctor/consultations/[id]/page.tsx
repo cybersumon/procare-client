@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { PrescriptionPrintView } from "@/components/clinical/prescription-print";
+import { SharedMedicalDocuments } from "@/components/clinical/shared-medical-documents";
 import { PatientStatusPill, appointmentTone } from "@/components/patient/patient-ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -709,6 +710,11 @@ export default function DoctorConsultationDetailsPage() {
               </form>
             )}
           </section>
+
+          {/* Shared medical documents — এই appointment-এর explicit share করা ফাইল */}
+          {appointment.patientId && ["confirmed", "in_progress"].includes(appointment.status) ? (
+            <SharedMedicalDocuments patientId={appointment.patientId} appointmentId={appointmentId} />
+          ) : null}
 
           {/* Patient history */}
           <section className="flex flex-col gap-3 rounded-xl border border-outline bg-surface p-5 lg:p-6">

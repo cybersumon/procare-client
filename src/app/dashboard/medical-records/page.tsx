@@ -15,6 +15,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
+import { MedicalDocumentsPanel } from "@/components/clinical/medical-documents-panel";
 import { PrescriptionPrintView } from "@/components/clinical/prescription-print";
 import { PatientAvatar, PatientStatusPill } from "@/components/patient/patient-ui";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -112,6 +113,8 @@ export default function PatientMedicalRecordsPage() {
           </p>
         </div>
       </div>
+
+      <MedicalDocumentsPanel />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-1">
